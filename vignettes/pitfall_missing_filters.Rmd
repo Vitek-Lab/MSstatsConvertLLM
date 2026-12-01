@@ -124,13 +124,19 @@ llm[, c("FragmentIon", "ProductCharge", "Intensity")]
 # Differential abundance results
 
 We converted the full report with the hand-written converter and with this
-conversion specification, and analyzed both with MSstats, as below. The
-script `compare_puyvelde2022.R` in the GitHub repository of the package runs
-these steps, with `REF_FILTERS=none`.
+conversion specification, and analyzed both with MSstats, as below. Yeast and
+*E. coli* proteins change between the conditions, so MSstats normalized the
+runs on global standards, a random 20% of the human proteins, the same
+proteins with both converters. The script `compare_puyvelde2022.R` in the
+GitHub repository of the package runs these steps, with `REF_FILTERS=none`,
+and lists the standards in `results/normalization_proteins_puyvelde2022.csv`.
+MSstats 4.20.0 reports protein names given as global standards as missing
+from the data and stops, and the script corrects that check first.
 
 ```{r analysis-live, eval = FALSE}
 report <- fread("report_cut.tsv")
 annotation <- fread("annot.csv")
+standards <- fread("normalization_proteins_puyvelde2022.csv")$Protein
 
 converted <- list(
   hand = MSstatsConvert::SpectronauttoMSstatsFormat(report,
@@ -138,19 +144,20 @@ converted <- list(
   llm  = LLMtoMSstatsFormat(normalize_headers(report), annotation = annotation,
                             specification = specification))
 processed <- lapply(converted, MSstats::dataProcess,
-                    normalization = "equalizeMedians")
+                    normalization = "globalStandards",
+                    nameStandards = standards)
 contrast <- matrix(c(1, -1), nrow = 1, dimnames = list("A-B", c("A", "B")))
 compared <- lapply(processed, function(p) MSstats::groupComparison(contrast, p))
 ```
 
-Here, we read the saved results instead. They have one row per protein. For
-each converter, they give the adjusted p-value, `adjp_h` for the hand-written
-converter and `adjp_l` for the LLM-based converter, and whether the protein
-was called significant, `sig_h` and `sig_l`. `spiked` marks the yeast and
-*E. coli* proteins, whose amount changes, and `in_h` and `in_l` say whether
-each converter's results include the protein. A protein that MSstats could not
-test, because one condition has no measurement, is never called significant,
-whatever its adjusted p-value.
+Here, we read the saved results instead. They have one row per protein, apart
+from the standards, which are left out. For each converter, they give the
+adjusted p-value, `adjp_h` for the hand-written converter and `adjp_l` for the
+LLM-based converter, and whether the protein was called significant, `sig_h`
+and `sig_l`. `spiked` marks the yeast and *E. coli* proteins, whose amount
+changes, and `in_h` and `in_l` say whether each converter's results include
+the protein. A protein that MSstats could not test, because one condition has
+no measurement, is never called significant, whatever its adjusted p-value.
 
 ```{r results}
 results <- case$results

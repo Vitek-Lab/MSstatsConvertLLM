@@ -88,7 +88,8 @@ results" (MetaMorpheus, Solivais2024). Each file is a list with
   results            The differential analysis results of the case: one row
                      per protein and comparison, the hand-written converter
                      in the _h columns and the LLM-based converter in the _l
-                     columns.
+                     columns. For Spectronaut and MetaMorpheus, the human
+                     proteins the runs were normalized on are left out.
 
 The tool output comes from the deposited datasets of the manuscript,
 truncated to their first rows, in benchmark_data/ of the GitHub repository.
@@ -143,6 +144,9 @@ benchmark_columns.rds
 The saved results of the benchmark in the manuscript: the 288 benchmark
 trials, the per-protein adjusted p-values of the differential abundance
 comparisons in the manuscript, and the column names of each public dataset.
+The Spectronaut and MetaMorpheus comparisons were normalized on global
+standards, a random 20% of the human proteins, which are left out of the
+adjusted p-values.
 paper/README.md in the GitHub repository reproduces Table 2 and the
 downstream figure from them, and inst/scripts/make_case_study_data.R cuts the
 case-study files above from the first two. They were produced from the runs
