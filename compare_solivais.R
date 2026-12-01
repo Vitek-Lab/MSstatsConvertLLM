@@ -2,10 +2,11 @@
 # compare_solivais.R: downstream comparison on Solivais2024 (MetaMorpheus)
 #
 # E. coli is spiked into a constant human background at designed ratios, so a
-# significant human protein is a false positive. Both paths use dataProcess
-# with medians equalized, the setting used on all three datasets, which assumes
-# most proteins do not change in abundance. The shared machinery is in
-# downstream.R.
+# significant human protein is a false positive. The E. coli share changes
+# between conditions, so both paths normalize in dataProcess on global
+# standards, a random 20% of the human proteins, rather than on the medians of
+# all proteins. The standards are left out of every count. The shared
+# machinery is in downstream.R.
 #
 # Run from the repository root:
 #   caffeinate -i Rscript compare_solivais.R
@@ -96,7 +97,8 @@ run_downstream(list(
   },
   species_of = function(p) fcase(grepl("\\|ECOLI$", p), "ECOLI", grepl("\\|HUMAN$", p), "HUMAN"),
   positive = "ECOLI", negative = "HUMAN",
-  dp_args = list(normalization = "equalizeMedians"),
+  dp_args = list(normalization = "globalStandards"),
+  standards = list(share = 0.2, seed = 20261130L),
   build_contrast = function(levs) {
     if (!setequal(levs, c(REFERENCE, names(SPIKE_RATIO)))) {
       stop("Unexpected conditions: ", paste(levs, collapse = ", "))

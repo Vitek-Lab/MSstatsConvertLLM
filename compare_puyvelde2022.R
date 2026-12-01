@@ -6,10 +6,12 @@
 # between conditions and are true positives. Three biological samples per
 # condition, each measured three times.
 #
-# Converter defaults, dataProcess with medians equalized (the setting used on
-# all three datasets), one A against B contrast. The report is
-# first cut on Explorer to the columns the converters read. The shared
-# machinery is in downstream.R.
+# Converter defaults, one A against B contrast. Yeast and E. coli make up
+# more than a third of the protein groups and change between conditions, so
+# dataProcess normalizes on global standards, a random 20% of the human
+# proteins, rather than on the medians of all proteins. The standards are left
+# out of every count. The report is first cut on Explorer to the columns the
+# converters read. The shared machinery is in downstream.R.
 #
 # Run from the repository root, in this order:
 #   LLM_MODEL=reference N_CORES=2 caffeinate -i Rscript compare_puyvelde2022.R
@@ -97,7 +99,8 @@ res <- run_downstream(list(
   hand_convert = function(x, a) SpectronauttoMSstatsFormat(x, annotation = a, use_log_file = FALSE),
   species_of = species_of, protein_key = protein_key,
   positive = "SPIKED", negative = "HUMAN",
-  dp_args = list(normalization = "equalizeMedians"),
+  dp_args = list(normalization = "globalStandards"),
+  standards = list(share = 0.2, seed = 20261130L),
   build_contrast = function(levs) {
     if (!setequal(levs, c("A", "B"))) stop("Unexpected conditions: ", paste(levs, collapse = ", "))
     matrix(c(1, -1)[match(levs, c("A", "B"))], nrow = 1, dimnames = list("A-B", levs))
