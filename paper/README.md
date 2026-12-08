@@ -105,14 +105,17 @@ converter and the LLM-based converter for six choices that the models made in
 the conversion specification. The saved table holds, for each choice, one row
 per protein and comparison that either converter reports, with the adjusted
 p-value from each converter and whether the protein was spiked, which is
-missing for a protein of mixed or unknown species. The counts below are the
-significant proteins, the spiked proteins among them, and the proteins whose
-significance changed. They are the counts reported in the manuscript. The
-vignettes "2. Case Study: LLM converter assigns different columns for
-intensity", "3. Case Study: LLM converter without filter-aware prompt leads to
-different results" and "4. Case Study: LLM converter selects a different column
-for peptide sequence, leading to marginally different results" walk through
-three of the six choices.
+missing for a protein of mixed or unknown species. On the Spectronaut and
+MetaMorpheus datasets, MSstats normalized the runs on global standards, a
+random 20% of the human proteins, drawn once with a fixed seed and the same
+with both converters. These proteins are left out of the table and of every
+count. The counts below are the significant proteins, the spiked proteins
+among them, and the proteins whose significance changed. They are the counts
+reported in the manuscript. The vignettes "2. Case Study: LLM converter
+assigns different columns for intensity", "3. Case Study: LLM converter
+without filter-aware prompt leads to different results" and "4. Case Study:
+LLM converter selects a different column for peptide sequence, leading to
+marginally different results" walk through three of the six choices.
 
 ```r
 panels <- readRDS("inst/extdata/downstream_panels.rds")
@@ -177,6 +180,13 @@ full exports of the three datasets in `data/`, which are not in the repository.
 The local models were run at temperature 0 with a fixed seed. Ollama reuses the
 cached beginning of the previous request, so the first call after a change of
 prompt can differ from the following calls, and it is discarded.
+
+The comparison scripts draw the global standards of the Spectronaut and
+MetaMorpheus datasets with the seed in `compare_puyvelde2022.R` and
+`compare_solivais.R`, and list them in `results/normalization_proteins_*.csv`.
+MSstats 4.20.0 reports protein names given as global standards as missing from
+the data, because it compares them with the codes of its factor of proteins,
+and stops; `downstream.R` corrects that comparison before normalizing.
 
 The filter prompts in the package now state that each filter describes the rows
 to keep. To rerun the benchmark exactly as in the manuscript, use the prompts of

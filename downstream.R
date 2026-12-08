@@ -312,6 +312,33 @@ venn_plot <- function(n_hand, n_both, n_llm, title) {
           plot.title = element_text(hjust = 0.5, face = "bold"))
 }
 
+# MSstats 4.20.0 checks that each global standard is in the data against
+# c(PeptideSequence, PROTEIN), which turns the factor PROTEIN into its integer
+# codes, so it reports every protein standard missing and stops. This compares
+# the protein names as text instead; the normalization itself is unchanged.
+# Returns FALSE, and changes nothing, if the check is not there to fix.
+fix_protein_standards <- function() {
+  from <- quote(c(standards_data$PeptideSequence, standards_data$PROTEIN))
+  to   <- quote(c(standards_data$PeptideSequence, as.character(standards_data$PROTEIN)))
+  swap <- function(e) {
+    if (identical(e, from)) return(to)
+    if (is.call(e)) {
+      for (i in seq_along(e)) {
+        if (identical(e[[i]], quote(expr = ))) next
+        new <- swap(e[[i]])
+        if (!identical(new, e[[i]])) e[[i]] <- new
+      }
+    }
+    e
+  }
+  f <- get(".normalizeGlobalStandards", envir = asNamespace("MSstats"))
+  fixed_body <- swap(body(f))
+  if (identical(fixed_body, body(f))) return(FALSE)
+  body(f) <- fixed_body
+  utils::assignInNamespace(".normalizeGlobalStandards", f, ns = "MSstats")
+  TRUE
+}
+
 pkg_source <- function(p) {
   d <- packageDescription(p)
   src <- d$RemoteType %||% (if (!is.null(d$git_branch)) paste("Bioconductor", d$git_branch)) %||%
@@ -327,7 +354,8 @@ pkg_source <- function(p) {
 # headers), annotation, run_col, hand_convert(raw, annotation),
 # species_of(protein) returning positive / negative / "OTHER" (NA stops the
 # run), positive, negative, dp_args, build_contrast(levels),
-# designed_ratio(label) or NULL, alpha.
+# designed_ratio(label) or NULL, alpha, and standards = list(share, seed) or
+# NULL, for dp_args that normalize on global standards.
 # ------------------------------------------------------------------
 run_downstream <- function(cfg) {
   pos <- cfg$positive; neg <- cfg$negative; alpha <- cfg$alpha %||% 0.05
@@ -400,18 +428,47 @@ run_downstream <- function(cfg) {
   }
   say("  features: hand %s, LLM %s", fmt(cc$features_hand), fmt(cc$features_llm))
 
+  # Global standards: a random share of the proteins that do not change, drawn
+  # with a fixed seed from the hand-written converter's proteins. Each path
+  # names the same proteins in its own identifiers, and they are left out of
+  # every count below.
+  dp_hand <- dp_llm <- cfg$dp_args
+  standards <- character(0)
+  if (!is.null(cfg$standards)) {
+    keys <- unique(protein_key(unique(as.character(hand_converted$ProteinName))))
+    keys <- sort(keys[cfg$species_of(keys) %in% neg], method = "radix")
+    set.seed(cfg$standards$seed, kind = "Mersenne-Twister", normal.kind = "Inversion",
+             sample.kind = "Rejection")
+    standards <- sort(sample(keys, round(cfg$standards$share * length(keys))), method = "radix")
+    own_names <- function(x, which_path) {
+      ids <- unique(as.character(x$ProteinName))
+      ids <- ids[protein_key(ids) %chin% standards]
+      if (length(ids) != length(standards) || !setequal(protein_key(ids), standards)) {
+        stop(which_path, " path: the normalization proteins are not all present, one name each.")
+      }
+      sort(ids, method = "radix")
+    }
+    dp_hand$nameStandards <- own_names(hand_converted, "hand")
+    dp_llm$nameStandards  <- own_names(llm_converted, "llm")
+    fwrite(data.table(Protein = standards, Seed = cfg$standards$seed),               # tracked
+           file.path("results", sprintf("normalization_proteins_%s.csv", cfg$slug)))
+    say("  normalization proteins: %s of %s %s proteins, seed %d",
+        fmt(length(standards)), fmt(length(keys)), neg, cfg$standards$seed)
+    if (fix_protein_standards()) say("  MSstats' check for protein standards compares names as text")
+  }
+
   # 4. dataProcess, same settings on both paths --------------------------
   say("4. dataProcess; this is the slow step")
   # The data is passed by name, so a failure never deparses the whole table
-  run_dp <- function(x) {
-    do.call("dataProcess", c(list(quote(x)), cfg$dp_args,
+  run_dp <- function(x, args) {
+    do.call("dataProcess", c(list(quote(x)), args,
                              list(use_log_file = FALSE, numberOfCores = N_CORES)),
             envir = environment())
   }
-  hand_settings$dp_args <- cfg$dp_args
-  llm_settings$dp_args  <- cfg$dp_args
-  hand_processed <- cached("hand_processed", hand_cache, hand_settings, run_dp(hand_converted))
-  llm_processed  <- cached("llm_processed",  llm_cache,  llm_settings,  run_dp(llm_converted))
+  hand_settings$dp_args <- dp_hand
+  llm_settings$dp_args  <- dp_llm
+  hand_processed <- cached("hand_processed", hand_cache, hand_settings, run_dp(hand_converted, dp_hand))
+  llm_processed  <- cached("llm_processed",  llm_cache,  llm_settings,  run_dp(llm_converted, dp_llm))
 
   # 5. groupComparison ---------------------------------------------------
   levs <- levels_of(hand_processed)
@@ -432,6 +489,8 @@ run_downstream <- function(cfg) {
   prep_res <- function(cmp) {
     r <- as.data.table(cmp$ComparisonResult)
     r[, Protein := protein_key(as.character(Protein))][, Label := as.character(Label)]
+    # The normalization proteins are left out of every count
+    r <- r[!Protein %chin% standards]
     if (!"issue" %in% names(r)) r[, issue := NA_character_]
     r[, species := cfg$species_of(Protein)]
     if (anyNA(r$species)) stop("Some proteins in the comparison result have no truth label.")
@@ -487,7 +546,7 @@ run_downstream <- function(cfg) {
   ints <- merge(ph[, .(Protein = protein_key(as.character(Protein)), run = as.character(get(run_c)), hand = LogIntensities)],
                 pl[, .(Protein = protein_key(as.character(Protein)), run = as.character(get(run_c)), llm = LogIntensities)],
                 by = c("Protein", "run"))
-  ints  <- ints[is.finite(hand) & is.finite(llm)]
+  ints  <- ints[is.finite(hand) & is.finite(llm) & !Protein %chin% standards]
   int_r <- if (nrow(ints) > 2) cor(ints$hand, ints$llm) else NA_real_
 
   paired <- merge(rh[testable == TRUE, .(Protein, Label, species, h = log2FC, hp = adj.pvalue)],
@@ -576,6 +635,8 @@ run_downstream <- function(cfg) {
 
   versions <- c(R.version.string, pkg_source("MSstats"), pkg_source("MSstatsConvert"))
   saveRDS(list(config = cfg[c("dataset", "label", "description", "positive", "negative", "dp_args")],
+               standards = list(settings = cfg$standards, proteins = standards,
+                                hand = dp_hand$nameStandards, llm = dp_llm$nameStandards),
                contrast = contrast, cores = N_CORES, mapping = cfg$mapping, converted = cc,
                summary = summ, intensity_r = int_r, max_log2fc_diff = max_fc, max_adjp_diff = max_p,
                hand = rh, llm = rl, versions = versions),
@@ -601,6 +662,10 @@ run_downstream <- function(cfg) {
   cat(sprintf("Summarized intensities: r = %.4f over %s values\n", int_r, fmt(nrow(ints))))
   cat(sprintf("Largest difference over shared tested proteins: log2FC %.1e, adj. p %.1e\n", max_fc, max_p))
   cat(sprintf("Significance: adj. p < %.2f, excluding proteins MSstats flags with an issue\n", alpha))
+  if (length(standards)) {
+    cat(sprintf("Normalization: global standards, %s %s proteins (seed %d), left out of every count below\n",
+                fmt(length(standards)), neg, cfg$standards$seed))
+  }
   cat(sprintf("FDR counts %s proteins as true positives and %s proteins as true negatives\n\n", pos, neg))
   for (i in seq_len(nrow(summ))) {
     s <- summ[i]
