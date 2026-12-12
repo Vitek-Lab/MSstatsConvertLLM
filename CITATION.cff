@@ -1,0 +1,41 @@
+# ------------------------------------------------
+# CITATION.cff file created with {cffr} R package
+# See also: https://docs.ropensci.org/cffr/
+# ------------------------------------------------
+ 
+cff-version: 1.2.0
+message: 'To cite package "MSstatsConvertLLM" in publications use:'
+type: software
+license: MIT
+title: 'MSstatsConvertLLM: LLM-Guided Conversion of Tool Output to the MSstats Format'
+version: 0.1.0
+abstract: Converts the output of spectral processing tools to the MSstats format with
+  help from a large language model (LLM). A local or hosted LLM proposes a conversion
+  specification (a column mapping and, optionally, a filter selection) from the column
+  names and a few example rows of the tool output. Deterministic code then checks
+  the specification and applies it to the full output, with the same MSstatsConvert
+  preprocessing as the hand-written converters. The package also includes a harness
+  that benchmarks models and prompts against a gold standard taken from the hand-written
+  converters.
+authors:
+- family-names: Patil
+  given-names: Swaraj
+  orcid: https://orcid.org/0009-0009-6967-5341
+- family-names: Kohler
+  given-names: Devon
+  email: kohler.d@northeastern.edu
+  orcid: https://orcid.org/0000-0001-7301-2596
+- family-names: Wu
+  given-names: Anthony
+  orcid: https://orcid.org/0009-0001-7391-9902
+- family-names: Vitek
+  given-names: Olga
+  orcid: https://orcid.org/0000-0003-1728-1104
+repository-code: https://github.com/Vitek-Lab/MSstatsConvertLLM
+url: https://github.com/Vitek-Lab/MSstatsConvertLLM
+contact:
+- family-names: Kohler
+  given-names: Devon
+  email: kohler.d@northeastern.edu
+  orcid: https://orcid.org/0000-0001-7301-2596
+

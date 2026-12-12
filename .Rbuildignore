@@ -28,3 +28,5 @@
 ^stochasticity\.R$
 ^acquisition_check\.R$
 ^paper$
+^CITATION\.cff$
+^LICENSE\.md$

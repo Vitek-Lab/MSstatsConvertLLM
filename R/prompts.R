@@ -1,5 +1,5 @@
 # ============================================================
-# prompts.R - Prompt templates for schema inference
+# prompts.R - Prompt templates for proposing a conversion specification
 # ============================================================
 
 # ------------------------------------------------------------------

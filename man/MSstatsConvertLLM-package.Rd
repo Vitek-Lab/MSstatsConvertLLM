@@ -4,29 +4,37 @@
 \name{MSstatsConvertLLM-package}
 \alias{MSstatsConvertLLM}
 \alias{MSstatsConvertLLM-package}
-\title{MSstatsConvertLLM: LLM-driven schema inference and conversion for MSstats}
+\title{MSstatsConvertLLM: LLM-guided conversion of tool output to the MSstats format}
 \description{
-Uses locally-hosted large language models to map arbitrary proteomics tool
-output onto the MSstats analysis schema, then feeds that conversion
-specification into the MSstatsConvert pipeline via \code{\link[=LLMtoMSstatsFormat]{LLMtoMSstatsFormat()}}.
-Also provides a benchmarking harness (\code{\link[=run_benchmark_trial]{run_benchmark_trial()}},
-\code{\link[=score_trial]{score_trial()}}, \code{\link[=print_scorecard]{print_scorecard()}}) for evaluating model / prompt
-combinations against a curated gold standard.
+Converts the output of spectral processing tools to the MSstats format with
+help from a large language model (LLM). A local or hosted LLM proposes a
+conversion specification (a column mapping and, optionally, a filter
+selection) from the column names and a few example rows of the tool output
+(\code{\link[=infer_specification]{infer_specification()}}). Deterministic code then checks the specification
+(\code{\link[=validate_specification]{validate_specification()}}) and applies it to the full output
+(\code{\link[=LLMtoMSstatsFormat]{LLMtoMSstatsFormat()}}), with the same MSstatsConvert preprocessing as the
+hand-written converters. The package also includes a harness
+(\code{\link[=run_benchmark_trial]{run_benchmark_trial()}}, \code{\link[=score_trial]{score_trial()}}, \code{\link[=print_scorecard]{print_scorecard()}}) that
+benchmarks models and prompts against a gold standard taken from the
+hand-written converters.
 }
 \seealso{
 Useful links:
 \itemize{
-  \item \url{https://github.com/devonjkohler/MSstatsConvertLLM}
-  \item Report bugs at \url{https://github.com/devonjkohler/MSstatsConvertLLM/issues}
+  \item \url{https://github.com/Vitek-Lab/MSstatsConvertLLM}
+  \item Report bugs at \url{https://github.com/Vitek-Lab/MSstatsConvertLLM/issues}
 }
 
 }
 \author{
-\strong{Maintainer}: Devon Kohler \email{kohler.d@northeastern.edu}
+\strong{Maintainer}: Devon Kohler \email{kohler.d@northeastern.edu} (\href{https://orcid.org/0000-0001-7301-2596}{ORCID})
 
 Authors:
 \itemize{
-  \item Devon Kohler \email{kohler.d@northeastern.edu}
+  \item Devon Kohler \email{kohler.d@northeastern.edu} (\href{https://orcid.org/0000-0001-7301-2596}{ORCID})
+  \item Swaraj Patil (\href{https://orcid.org/0009-0009-6967-5341}{ORCID})
+  \item Anthony Wu (\href{https://orcid.org/0009-0001-7391-9902}{ORCID})
+  \item Olga Vitek (\href{https://orcid.org/0000-0003-1728-1104}{ORCID})
 }
 
 }

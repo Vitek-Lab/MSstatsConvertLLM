@@ -1,24 +1,25 @@
 # MSstatsConvertLLM
 
-**Local LLMs for automated schema identification in MSstatsConvert.**
+**LLM-guided conversion of tool output to the MSstats format.**
 
-`MSstatsConvertLLM` uses locally-hosted large language models (LLMs) to
-automatically map the columns of arbitrary mass-spectrometry proteomics tool
-output onto the standardized [MSstats](https://github.com/Vitek-Lab/MSstats)
-analysis schema. Instead of relying on hand-written, tool-specific converters,
-the package prompts a local LLM to infer column mappings (and quality-control
-filters) and then feeds that conversion specification into the existing
-[MSstatsConvert](https://github.com/Vitek-Lab/MSstatsConvert) pipeline, reducing
-the manual overhead required to onboard new input formats.
+`MSstatsConvertLLM` converts the output of spectral processing tools to the
+[MSstats](https://github.com/Vitek-Lab/MSstats) format without a hand-written,
+tool-specific converter. It sends the column names and the first three rows to a
+local or hosted large language model (LLM), which proposes a conversion
+specification. The specification maps the columns to the MSstats format and,
+with a filter-aware prompt, adds filters for unreliable entries such as decoy
+identifications. Users can review the specification before the package checks it
+and converts the full dataset with deterministic code built on
+[MSstatsConvert](https://github.com/Vitek-Lab/MSstatsConvert).
 
 The package provides two things:
 
 1. **A generic converter** — `LLMtoMSstatsFormat()` takes raw tool output plus an
    LLM-produced conversion specification and returns a data.table in MSstats
    format, ready for `MSstats::dataProcess()`.
-2. **A benchmarking harness** — tooling to evaluate how well different local
-   models, prompt strategies, and tools recover the correct schema mapping,
-   scored against a curated gold standard.
+2. **A benchmarking harness** — tooling that scores the column mapping proposed
+   by local or hosted models, across prompt strategies and tools, against a
+   gold standard from the hand-written converters.
 
 This work was presented as a poster at **ASMS 2026**.
 
@@ -50,7 +51,7 @@ devtools::install(".")
 
 ## Quick start
 
-### 1. Convert a dataset with an LLM-inferred conversion specification
+### 1. Convert a dataset with an LLM-proposed conversion specification
 
 ```r
 library(MSstatsConvertLLM)
@@ -58,7 +59,7 @@ library(MSstatsConvertLLM)
 # Load a raw tool export (any proteomics tool: Spectronaut, DIA-NN, PD, ...)
 input <- load_test_dataset("spectronaut")   # or data.table::fread("your_file.csv")
 
-# Ask a local model to infer the column mapping + filters
+# Ask a local model to propose the column mapping + filters
 trial <- run_benchmark_trial(
   model_key   = "llama3.1-8b",
   tool_name   = "spectronaut",
@@ -77,7 +78,7 @@ msstats_input <- LLMtoMSstatsFormat(
 # processed <- MSstats::dataProcess(msstats_input)
 ```
 
-`LLMtoMSstatsFormat()` applies the LLM's discovered filters, renames and fills
+`LLMtoMSstatsFormat()` applies the LLM's proposed filters, renames and fills
 columns to the MSstats schema, coerces types, merges the run annotation, removes
 shared peptides, summarizes duplicate PSMs, and records diagnostics (e.g.
 hallucinated columns, skipped filters) in `attr(result, "diagnostics")`.

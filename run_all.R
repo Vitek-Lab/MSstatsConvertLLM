@@ -59,9 +59,9 @@ describe_model <- function(key) {
           if (is_hosted(key)) paste("hosted by", provider_of(key)) else "local")
 }
 
-cat("========================================\n")
-cat("LLM-MSstats Schema Inference Benchmark\n")
-cat("========================================\n")
+cat("==============================================\n")
+cat("LLM-MSstats Conversion Specification Benchmark\n")
+cat("==============================================\n")
 cat("Models:  ", paste(vapply(selected_models, describe_model, ""),
                        collapse = ", "), "\n")
 if (!"--models" %in% args && length(HOSTED_MODELS) > 0) {
