@@ -83,3 +83,18 @@ test_that("a column must not be assigned to two fields", {
   expect_true(validate_specification(make_specification(columns),
                                      example_tool_output())$passed)
 })
+
+test_that("a field must not be mapped to two columns", {
+  columns <- c(VALID_COLUMNS, list(ProteinName = "R.Condition"))
+  validation <- validate_specification(make_specification(columns),
+                                       example_tool_output())
+  expect_false(validation$passed)
+  expect_identical(validation$issues, paste(
+    "ProteinName is mapped to 2 columns:",
+    "PG.ProteinGroups, R.Condition"))
+
+  # The same column spelled two ways is one column
+  columns <- c(VALID_COLUMNS, list(Run = "R FileName"))
+  expect_true(validate_specification(make_specification(columns),
+                                     example_tool_output())$passed)
+})

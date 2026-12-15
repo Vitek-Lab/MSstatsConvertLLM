@@ -117,16 +117,6 @@ if (!is.null(llm_converted)) {
   llm_diagnostics <- attr(llm_converted, "diagnostics")
   if (!is.null(llm_diagnostics)) {
     cat("\n--- LLM Converter Diagnostics ---\n")
-    if (nrow(llm_diagnostics$hallucinated_columns) > 0) {
-      cat("  HALLUCINATED COLUMNS:\n")
-      for (i in seq_len(nrow(llm_diagnostics$hallucinated_columns))) {
-        r <- llm_diagnostics$hallucinated_columns[i]
-        cat(sprintf("    %s -> '%s' (does not exist in data)\n",
-                    r$field, r$hallucinated_name))
-      }
-    } else {
-      cat("  No hallucinated columns\n")
-    }
     if (nrow(llm_diagnostics$skipped_filters) > 0) {
       cat("  SKIPPED FILTERS:\n")
       for (i in seq_len(nrow(llm_diagnostics$skipped_filters))) {

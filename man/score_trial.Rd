@@ -15,5 +15,8 @@ A \code{data.table} with one row per MSstats field: \code{field}, \code{predicte
 \code{candidate_hit}, \code{confidence}, \code{has_candidates}, \code{n_candidates}.
 }
 \description{
-Score a trial against the gold standard
+Each field is scored on its first entry in the conversion specification. A
+field mapped to two or more different columns is recorded as the choice
+\code{"several columns"} and scored incorrect; its confidence and candidates
+still come from its first entry.
 }

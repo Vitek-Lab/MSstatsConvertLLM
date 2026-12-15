@@ -59,12 +59,6 @@ LLMtoMSstatsFormat <- function(
   input <- data.table::copy(input)
   
   diagnostics <- list(
-    # Stays empty, as a named column missing from the input stops the
-    # conversion above; kept for the scripts that read it.
-    hallucinated_columns = data.table(
-      field = character(0), 
-      hallucinated_name = character(0)
-    ),
     skipped_filters = data.table(
       column = character(0), 
       operation = character(0), 

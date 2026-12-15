@@ -2,10 +2,11 @@
 
 This directory is not part of the package. It shows how to reproduce Table 2
 and the downstream figure of the manuscript from the saved results in
-`inst/extdata`, and how to rerun the benchmark. Run the code from the root of
-the repository, with the package installed or loaded with
-`devtools::load_all()`. The saved results need no language model, API key or
-network connection.
+`inst/extdata`, and how to rerun the benchmark. Table 2 also needs the tool
+outputs in `benchmark_data/`, which the conversion specifications are checked
+against. Run the code from the root of the repository, with the package
+installed or loaded with `devtools::load_all()`. The saved results need no
+language model, API key or network connection.
 
 ```r
 library(MSstatsConvertLLM)
@@ -45,11 +46,12 @@ PrecursorCharge, Run and Intensity) among the trials whose conversion ran. A
 conversion ran when `validate_specification()` found no problem in the
 conversion specification, checked against the tool output in `benchmark_data/`
 that the model was shown: each essential field is mapped to a column, every
-named column exists, Intensity is numeric and the charges are whole numbers,
-and no column is assigned to two fields. A specification that fails the check
-stops `LLMtoMSstatsFormat()`. A decision is correct when the chosen column is
-one that the hand-written converter accepts. The last row gives the proportion
-of trials whose conversion ran, the error-free trials of the manuscript.
+named column exists, Intensity is numeric and the charges are whole numbers, no
+column is assigned to two fields, and no field is mapped to two columns. A
+specification that fails the check stops `LLMtoMSstatsFormat()`. A decision is
+correct when the chosen column is one that the hand-written converter accepts.
+The last row gives the proportion of trials whose conversion ran, the
+error-free trials of the manuscript.
 
 ```r
 ESSENTIAL <- c("ProteinName", "PeptideSequence", "PrecursorCharge",
@@ -90,8 +92,8 @@ manuscript, and lists any value that differs.
 ```r
 paper <- data.table(
   prompt            = c(names(PROMPT_VERSIONS), "conversion ran"),
-  `llama3.2-3b`     = c(0.800, 0.667, 0.700, 0.667, 0.800, 0.800, 0.800, 0.600, 0.833),
-  `llama3.1-8b`     = c(0.867, 0.800, 0.867, 0.800, 0.933, 0.933, 0.933, 0.933, 1.000),
+  `llama3.2-3b`     = c(0.900, 0.700, 0.800, 0.700, 0.800, 0.800, 0.800, 0.600, 0.500),
+  `llama3.1-8b`     = c(0.867, 0.900, 0.900, 0.900, 1.000, 1.000, 0.933, 0.900, 0.750),
   `deepseek-r1-14b` = c(0.867, 0.800, 1.000, 0.800, 0.933, 1.000, 0.933, 0.933, 0.958),
   `claude-sonnet`   = c(1.000, 1.000, 1.000, 1.000, 1.000, 1.000, 1.000, 1.000, 1.000))
 

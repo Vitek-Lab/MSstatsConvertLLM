@@ -222,10 +222,11 @@ ESSENTIAL_FIELDS <- c("ProteinName", "PeptideSequence", "PrecursorCharge",
 #' PrecursorCharge, Run and Intensity) is mapped to a column, that every
 #' column the conversion specification names exists in `input`, that the
 #' Intensity column is numeric and the PrecursorCharge and ProductCharge
-#' columns hold whole numbers, and that no column is assigned to two fields.
-#' Column names are compared after [normalize_colname()]. Only the fields in
-#' [MSSTATS_FIELDS] are checked, and repeated entries of a field with the same
-#' column count once. Every problem found is reported.
+#' columns hold whole numbers, that no column is assigned to two fields, and
+#' that no field is mapped to two columns. Column names are compared after
+#' [normalize_colname()]. Only the fields in [MSSTATS_FIELDS] are checked, and
+#' repeated entries of a field with the same column count once. Every problem
+#' found is reported.
 #'
 #' [LLMtoMSstatsFormat()] runs this check first and stops if it fails.
 #'
@@ -282,6 +283,16 @@ validate_specification <- function(specification, input) {
     }
   }
 
+  # No field is mapped to two columns
+  for (field in unique(pairs$field)) {
+    columns <- unique(column_key[pairs$field == field])
+    if (length(columns) > 1) {
+      issues <- c(issues, sprintf(
+        "%s is mapped to %d columns: %s",
+        field, length(columns), paste(columns, collapse = ", ")))
+    }
+  }
+
   list(passed = length(issues) == 0, issues = issues)
 }
 
@@ -321,6 +332,11 @@ validate_specification <- function(specification, input) {
 
 #' Score a trial against the gold standard
 #'
+#' Each field is scored on its first entry in the conversion specification. A
+#' field mapped to two or more different columns is recorded as the choice
+#' `"several columns"` and scored incorrect; its confidence and candidates
+#' still come from its first entry.
+#'
 #' @param trial_result A list returned by [run_benchmark_trial()].
 #' @return A `data.table` with one row per MSstats field: `field`, `predicted`,
 #'   `expected`, `n_acceptable`, `exact_match`, `acceptable_match`,
@@ -346,6 +362,13 @@ score_trial <- function(trial_result) {
     mappings <- mappings_raw
   }
   
+  # A field mapped to two or more different columns is the choice "several
+  # columns", scored incorrect, as validate_specification() rejects it.
+  pairs <- .mappedColumns(list(mappings = mappings))
+  several <- function(field) {
+    length(unique(normalize_colname(pairs$column[pairs$field == field]))) > 1
+  }
+
   rows <- lapply(MSSTATS_FIELDS, function(field) {
     # Find this field in the LLM output
     entry <- NULL
@@ -364,6 +387,10 @@ score_trial <- function(trial_result) {
     } else {
       raw_from
     }
+    is_several <- several(field)
+    if (is_several) {
+      predicted <- "several columns"
+    }
     # The gold standard may be NULL, a single string, or a character vector
     # (first element = primary, rest = acceptable alternates)
     accepted   <- truth[[field]]
@@ -374,7 +401,9 @@ score_trial <- function(trial_result) {
     norm <- function(x) tolower(gsub("[^a-zA-Z0-9]", "", x))
 
     # Exact = matches primary expected name
-    exact <- if (is.na(predicted) && is.na(expected)) {
+    exact <- if (is_several) {
+      FALSE
+    } else if (is.na(predicted) && is.na(expected)) {
       TRUE
     } else if (is.na(predicted) || is.na(expected)) {
       FALSE
@@ -383,7 +412,9 @@ score_trial <- function(trial_result) {
     }
 
     # Acceptable = matches any element of the gold-standard vector
-    acceptable <- if (is.na(predicted) && length(accepted) == 0) {
+    acceptable <- if (is_several) {
+      FALSE
+    } else if (is.na(predicted) && length(accepted) == 0) {
       TRUE
     } else if (is.na(predicted) || length(accepted) == 0) {
       FALSE
@@ -431,6 +462,13 @@ score_trial <- function(trial_result) {
 
 #' Pretty-print a scored trial to the console
 #'
+#' The conversion specification is checked again with
+#' [validate_specification()] against the trial's tool output, read with
+#' [load_test_dataset()] from the trial's `source` (`"fixture"`, the default
+#' of [run_benchmark_trial()], when the trial records none). When that file
+#' cannot be read, no check is shown. The check stored in the trial is never
+#' shown.
+#'
 #' @param scores A `data.table` returned by [score_trial()].
 #' @param trial_result The list returned by [run_benchmark_trial()].
 #' @return `scores`, invisibly.
@@ -471,8 +509,17 @@ print_scorecard <- function(scores, trial_result) {
               mean(scores$acceptable_match) * 100))
   cat(sprintf("  Candidate recovery: %d\n", sum(scores$candidate_hit)))
   
-  # Show validation issues
-  v <- trial_result$validation
+  # Check the specification again; the check stored in the trial may predate
+  # the current rules
+  input_source <- if (is.null(trial_result$source)) {
+    "fixture"
+  } else {
+    trial_result$source
+  }
+  v <- tryCatch(
+    validate_specification(trial_result$mapping,
+                           load_test_dataset(trial_result$tool, input_source)),
+    error = function(e) NULL)
   if (!is.null(v) && !v$passed) {
     cat(sprintf("  \u26a0\ufe0f  Validation issues (%d):\n", length(v$issues)))
     for (issue in v$issues) {

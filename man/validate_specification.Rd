@@ -22,10 +22,11 @@ Checks that each essential field (ProteinName, PeptideSequence,
 PrecursorCharge, Run and Intensity) is mapped to a column, that every
 column the conversion specification names exists in \code{input}, that the
 Intensity column is numeric and the PrecursorCharge and ProductCharge
-columns hold whole numbers, and that no column is assigned to two fields.
-Column names are compared after \code{\link[=normalize_colname]{normalize_colname()}}. Only the fields in
-\link{MSSTATS_FIELDS} are checked, and repeated entries of a field with the same
-column count once. Every problem found is reported.
+columns hold whole numbers, that no column is assigned to two fields, and
+that no field is mapped to two columns. Column names are compared after
+\code{\link[=normalize_colname]{normalize_colname()}}. Only the fields in \link{MSSTATS_FIELDS} are checked, and
+repeated entries of a field with the same column count once. Every problem
+found is reported.
 }
 \details{
 \code{\link[=LLMtoMSstatsFormat]{LLMtoMSstatsFormat()}} runs this check first and stops if it fails.

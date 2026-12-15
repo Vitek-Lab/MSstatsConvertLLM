@@ -151,7 +151,8 @@ specification$mappings[is_peptide, c("field", "from")]
 
 `validate_specification()` checks the conversion specification against the
 tool output: that each essential field is mapped, that every named column
-exists and has a usable type, and that no column is assigned to two fields.
+exists and has a usable type, that no column is assigned to two fields, and
+that no field is mapped to two columns.
 `LLMtoMSstatsFormat()` runs the same check and stops if it fails.
 
 ```{r validate}
