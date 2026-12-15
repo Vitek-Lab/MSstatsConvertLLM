@@ -6,8 +6,9 @@
 # converter's verdict (default, accepted or not accepted), the trials per
 # model out of the 24 on that dataset, and the self-reported score: the median
 # confidence of the lean and filter_aware trials that chose the column, the two
-# prompts that do not tell the model which values to use, rounded half up to
-# two decimals. A dash marks a row with no column or with no such trial.
+# prompts that do not tell the model which values to use, rounded to two
+# decimals with exact halves to even. A dash marks a row with no column or
+# with no such trial.
 # Columns are named as the tools write them; "(none)" is a field left
 # unassigned and "several columns" a field mapped to more than one column.
 #
@@ -19,6 +20,7 @@ suppressPackageStartupMessages({
   library(data.table)
   library(MSstatsConvertLLM)
 })
+source("paper/round_half_even.R")
 
 MODELS   <- c("llama3.2-3b", "llama3.1-8b", "deepseek-r1-14b", "claude-sonnet")
 DATASETS <- c(spectronaut         = "Spectronaut",
@@ -29,12 +31,6 @@ FILES    <- c(spectronaut         = "Puyvelde2022_Spectronaut_Report-001.tsv",
               proteome_discoverer = "PXD005642_PD_input.csv",
               metamorpheus        = "Solivais2024_QuantifiedPeaks.tsv")
 SCORE_PROMPTS <- c("lean", "filter_aware")
-
-# Rounds half up, so 0.925 becomes 0.93. The inner round() removes
-# floating-point noise such as 0.825 * 100 = 82.49999999999999.
-round_half_up <- function(x, digits = 2) {
-  floor(round(x * 10^digits, 6) + 0.5) / 10^digits
-}
 
 trials <- readRDS("inst/extdata/raw_trials_benchmark_20261007_163702.rds")
 scores <- rbindlist(lapply(trials, function(tr) {
@@ -84,7 +80,7 @@ rows[is.na(column), column := choice]
 rows[, trials := do.call(paste, c(.SD, sep = " / ")), .SDcols = MODELS]
 rows[, total := Reduce(`+`, .SD), .SDcols = MODELS]
 rows[, score := fifelse(choice == "(none)" | is.na(score), "-",
-                        sprintf("%.2f", round_half_up(score)))]
+                        sprintf("%.2f", round_half_even(score, 2)))]
 rows <- rows[order(match(tool, names(DATASETS)), match(field, MSSTATS_FIELDS),
                    match(verdict, c("default", "accepted", "not accepted")),
                    -total)]

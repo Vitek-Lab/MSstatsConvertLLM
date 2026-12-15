@@ -6,8 +6,9 @@
 # gives, for each dataset and model, the accuracy over the five essential
 # fields, pooled over the eight prompts and three repeats. Both count only the
 # trials whose conversion specification passed validate_specification(),
-# checked against the tool output in benchmark_data/. A dash marks a cell
-# without such a trial.
+# checked against the tool output in benchmark_data/. Values are rounded to
+# three decimals, exact halves to even, and a dash marks a cell without such
+# a trial.
 #
 # Run from the root of the repository, with the package installed from this
 # checkout or loaded with devtools::load_all():
@@ -17,6 +18,7 @@ suppressPackageStartupMessages({
   library(data.table)
   library(MSstatsConvertLLM)
 })
+source("paper/round_half_even.R")
 
 MODELS    <- c("llama3.2-3b", "llama3.1-8b", "deepseek-r1-14b", "claude-sonnet")
 DATASETS  <- c(spectronaut         = "Spectronaut",
@@ -30,7 +32,9 @@ TRIAL     <- c("model", "tool", "prompt", "rep")
 # validation status of each trial (a logical column `passed`)
 table_s7 <- function(scores, status) {
   kept <- merge(scores, status[passed == TRUE, TRIAL, with = FALSE], by = TRIAL)
-  fmt <- function(x) fifelse(is.na(x), "-", sprintf("%.3f", x))
+  fmt <- function(x) {
+    fifelse(is.na(x), "-", sprintf("%.3f", round_half_even(x, 3)))
+  }
 
   a <- kept[, .(exact = mean(exact_match), accuracy = mean(acceptable_match)),
             by = .(prompt, model)]
