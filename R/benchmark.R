@@ -168,7 +168,8 @@ infer_specification <- function(data,
 #' @param use_structured Use `chat_structured()` (`TRUE`) or raw `chat()`
 #'   (`FALSE`).
 #' @return A list with `model`, `tool`, `prompt`, `mapping` (the parsed
-#'   conversion specification), `validation`, `elapsed_sec`, and `timestamp`.
+#'   conversion specification), `validation`, `elapsed_sec`, `timestamp`, and
+#'   `source`, which with `tool` names the input file.
 #' @export
 run_benchmark_trial <- function(model_key,
                                 tool_name,
@@ -204,7 +205,8 @@ run_benchmark_trial <- function(model_key,
     mapping     = result,
     validation  = validation,
     elapsed_sec = round(elapsed, 2),
-    timestamp   = Sys.time()
+    timestamp   = Sys.time(),
+    source      = source
   )
 }
 
@@ -464,10 +466,9 @@ score_trial <- function(trial_result) {
 #'
 #' The conversion specification is checked again with
 #' [validate_specification()] against the trial's tool output, read with
-#' [load_test_dataset()] from the trial's `source` (`"fixture"`, the default
-#' of [run_benchmark_trial()], when the trial records none). When that file
-#' cannot be read, no check is shown. The check stored in the trial is never
-#' shown.
+#' [load_test_dataset()] from the `source` the trial records. When the trial
+#' records no source, or its file cannot be read, no check is shown. The check
+#' stored in the trial is never shown.
 #'
 #' @param scores A `data.table` returned by [score_trial()].
 #' @param trial_result The list returned by [run_benchmark_trial()].
@@ -509,17 +510,16 @@ print_scorecard <- function(scores, trial_result) {
               mean(scores$acceptable_match) * 100))
   cat(sprintf("  Candidate recovery: %d\n", sum(scores$candidate_hit)))
   
-  # Check the specification again; the check stored in the trial may predate
-  # the current rules
-  input_source <- if (is.null(trial_result$source)) {
-    "fixture"
-  } else {
-    trial_result$source
+  # Check the specification again against the trial's recorded tool output;
+  # the check stored in the trial may predate the current rules
+  v <- NULL
+  if (!is.null(trial_result$source)) {
+    v <- tryCatch(
+      validate_specification(trial_result$mapping,
+                             load_test_dataset(trial_result$tool,
+                                               trial_result$source)),
+      error = function(e) NULL)
   }
-  v <- tryCatch(
-    validate_specification(trial_result$mapping,
-                           load_test_dataset(trial_result$tool, input_source)),
-    error = function(e) NULL)
   if (!is.null(v) && !v$passed) {
     cat(sprintf("  \u26a0\ufe0f  Validation issues (%d):\n", length(v$issues)))
     for (issue in v$issues) {

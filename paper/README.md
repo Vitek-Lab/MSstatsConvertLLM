@@ -1,12 +1,14 @@
 # Reproducing the benchmark of the manuscript
 
-This directory is not part of the package. It shows how to reproduce Table 2
-and the downstream figure of the manuscript from the saved results in
-`inst/extdata`, and how to rerun the benchmark. Table 2 also needs the tool
-outputs in `benchmark_data/`, which the conversion specifications are checked
-against. Run the code from the root of the repository, with the package
-installed or loaded with `devtools::load_all()`. The saved results need no
-language model, API key or network connection.
+This directory is not part of the package. It shows how to reproduce Tables 2
+and 3, the counts of incorrect mappings, the downstream figure and
+Supplementary Table S7 of the manuscript from the saved results in
+`inst/extdata`, and how to rerun the benchmark. Tables 2, 3 and S7 also need
+the tool outputs in `benchmark_data/`: the conversion specifications are
+checked against them, and Table 3 takes its column names from them. Run the
+code from the root of the repository, with the package installed or loaded
+with `devtools::load_all()`. The saved results need no language model, API key
+or network connection.
 
 ```r
 library(MSstatsConvertLLM)
@@ -104,6 +106,37 @@ differences <- merge(long(table2), long(paper), by = c("prompt", "model"),
 if (nrow(differences) == 0) "every cell matches the paper" else differences
 ```
 
+## Table 3
+
+Table 3 lists, for each field on which the 288 trials did not all agree, every
+column that a conversion specification chose, and the hand-written converter's
+default column when no trial chose it. Each row gives the converter's verdict
+(default, accepted or not accepted), the trials per model out of the 24 on that
+dataset, and the self-reported score: the median confidence of the lean and
+filter_aware trials that chose the column, rounded half up to two decimals.
+These are the two prompts that do not tell the model which values to use. A
+dash marks a row with no column or with no trial under those prompts. Columns
+are named as the tools write them; "(none)" is a field left unassigned and
+"several columns" a field mapped to more than one column.
+
+```r
+source("paper/table_3.R")
+```
+
+## Incorrect mappings
+
+The Results count the incorrect mappings of essential fields, how many had a
+self-reported score of 0.9 or more, and how many listed an accepted
+alternative among their candidates. An incorrect mapping names a column,
+existing or not, that the hand-written converter does not accept, or several
+columns for one field; a field left unassigned is not a mapping.
+`incorrect_mappings.R` gives these counts for the essential fields and for
+all eight, over all trials and over the lean and filter_aware trials only.
+
+```r
+source("paper/incorrect_mappings.R")
+```
+
 ## The downstream figure
 
 The manuscript compares the differential abundance results of the hand-written
@@ -175,6 +208,20 @@ ggplot(points, aes(x, y, colour = truth)) +
   theme(legend.position = "bottom",
         strip.text = element_text(hjust = 0, face = "bold", lineheight = 1.05),
         panel.grid.minor = element_blank())
+```
+
+## Supplementary Table S7
+
+Supplementary Table S7 gives the mapping accuracy in detail, over the trials
+whose conversion ran (see Table 2). Panel (a) gives, for each prompt and model,
+the exact-match rate (the strict match of `score_trial()`) and the accuracy
+(its acceptable match) over all eight fields, pooled over the three datasets
+and the three repeats. Panel (b) gives, for each dataset and model, the
+accuracy over the five essential fields, pooled over the eight prompts and the
+three repeats. A dash marks a cell without such a trial.
+
+```r
+source("paper/table_s7.R")
 ```
 
 ## Rerunning the benchmark

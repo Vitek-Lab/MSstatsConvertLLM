@@ -36,3 +36,14 @@ test_that("print_scorecard() leaves the check out without the tool output", {
   expect_false(any(grepl("stored issue", output, fixed = TRUE)))
   expect_false(any(grepl("Validation issues|post-hoc checks", output)))
 })
+
+test_that("print_scorecard() leaves the check out without a recorded source", {
+  dir <- tempfile("benchmark_data")
+  dir.create(dir)
+  data.table::fwrite(example_tool_output(), sep = "\t",
+                     file.path(dir, "Puyvelde2022_Spectronaut_Report-001.tsv"))
+  trial <- stale_trial()
+  trial$source <- NULL
+  output <- scorecard_with_data_dir(trial, dir)
+  expect_false(any(grepl("Validation issues|post-hoc checks", output)))
+})
