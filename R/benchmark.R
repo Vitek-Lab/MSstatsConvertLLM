@@ -192,7 +192,7 @@ run_benchmark_trial <- function(model_key,
   attr(result, "elapsed_sec") <- NULL
 
   # Post-hoc validation
-  validation <- validate_specification(result)
+  validation <- validate_specification(result, df)
   
   list(
     model       = model_key,
@@ -209,77 +209,110 @@ run_benchmark_trial <- function(model_key,
 }
 
 # ------------------------------------------------------------------
-# Post-hoc validation of a conversion specification
+# Check a conversion specification against the tool output
 # ------------------------------------------------------------------
 
-#' Post-hoc validation of an LLM conversion specification
+# The fields that a conversion cannot do without.
+ESSENTIAL_FIELDS <- c("ProteinName", "PeptideSequence", "PrecursorCharge",
+                      "Run", "Intensity")
+
+#' Check a conversion specification against the tool output
 #'
-#' Catches issues the LLM gets wrong regardless of prompt: duplicate column
-#' assignments, missing required fields, and out-of-range confidences.
+#' Checks that each essential field (ProteinName, PeptideSequence,
+#' PrecursorCharge, Run and Intensity) is mapped to a column, that every
+#' column the conversion specification names exists in `input`, that the
+#' Intensity column is numeric and the PrecursorCharge and ProductCharge
+#' columns hold whole numbers, and that no column is assigned to two fields.
+#' Column names are compared after [normalize_colname()]. Only the fields in
+#' [MSSTATS_FIELDS] are checked, and repeated entries of a field with the same
+#' column count once. Every problem found is reported.
+#'
+#' [LLMtoMSstatsFormat()] runs this check first and stops if it fails.
 #'
 #' @param specification A parsed conversion specification (with a
 #'   `$mappings` element).
-#' @return A list with `passed` (logical) and `issues` (character vector).
+#' @param input A data frame of the tool output that the specification is
+#'   applied to.
+#' @return A list with `passed` (logical) and `issues` (character vector, one
+#'   element per problem).
 #' @export
-validate_specification <- function(specification) {
-  issues <- character(0)
-  mappings <- specification$mappings
-  
-  # Normalize to list-of-lists
-  if (is.data.frame(mappings)) {
-    mappings <- lapply(seq_len(nrow(mappings)), function(i) as.list(mappings[i, ]))
+validate_specification <- function(specification, input) {
+  if (!is.data.frame(input)) {
+    stop("input must be a data frame of the tool output.", call. = FALSE)
   }
-  
-  # --- Check 1: No duplicate column assignments ---
-  assigned <- vapply(mappings, function(m) {
-    val <- m[["from"]]
-    if (is.null(val) || is.na(val)) return(NA_character_)
-    if (val == "" || tolower(val) == "null") return(NA_character_)
-    val
-  }, character(1))
-  
-  names(assigned) <- vapply(mappings, function(m) m[["field"]], character(1))
-  non_na <- assigned[!is.na(assigned)]
-  
-  dupes <- non_na[duplicated(non_na)]
-  if (length(dupes) > 0) {
-    for (d in unique(dupes)) {
-      fields_using <- names(non_na[non_na == d])
+  pairs <- .mappedColumns(specification)
+  found <- .matchColumns(pairs$column, names(input))
+  issues <- character(0)
+
+  # Each essential field is mapped
+  for (field in setdiff(ESSENTIAL_FIELDS, pairs$field)) {
+    issues <- c(issues, sprintf("%s is not mapped to a column", field))
+  }
+
+  # Every named column exists in the input
+  for (i in which(is.na(found))) {
+    issues <- c(issues, sprintf(
+      "%s is mapped to column '%s', which is not in the input",
+      pairs$field[i], pairs$column[i]))
+  }
+
+  # The Intensity column is numeric and the charge columns hold whole numbers
+  for (i in which(!is.na(found))) {
+    values <- input[[found[i]]]
+    if (pairs$field[i] == "Intensity" && !is.numeric(values)) {
       issues <- c(issues, sprintf(
-        "DUPLICATE: Column '%s' assigned to multiple fields: %s",
-        d, paste(fields_using, collapse = ", ")
-      ))
+        "Intensity is mapped to column '%s', which is not numeric", found[i]))
+    }
+    if (pairs$field[i] %in% c("PrecursorCharge", "ProductCharge") &&
+        !.isWholeNumber(values)) {
+      issues <- c(issues, sprintf(
+        "%s is mapped to column '%s', which does not hold whole numbers",
+        pairs$field[i], found[i]))
     }
   }
-  
-  # --- Check 2: All 8 required fields present ---
-  returned_fields <- vapply(mappings, function(m) m[["field"]], character(1))
-  missing <- setdiff(MSSTATS_FIELDS, returned_fields)
-  if (length(missing) > 0) {
-    issues <- c(issues, sprintf(
-      "MISSING FIELDS: %s", paste(missing, collapse = ", ")
-    ))
+
+  # No column is assigned to two fields
+  column_key <- ifelse(is.na(found), normalize_colname(pairs$column), found)
+  for (column in unique(column_key)) {
+    fields <- unique(pairs$field[column_key == column])
+    if (length(fields) > 1) {
+      issues <- c(issues, sprintf(
+        "Column '%s' is assigned to %d fields: %s",
+        column, length(fields), paste(fields, collapse = ", ")))
+    }
   }
-  
-  # --- Check 3: No invented columns ---
-  # (requires column names from the input data — store in specification 
-  #  if you want this check. Skipped for now.)
-  
-  # --- Check 4: Confidence in valid range ---
-  confs <- vapply(mappings, function(m) {
-    val <- m[["confidence"]]
-    if (is.null(val)) NA_real_ else as.numeric(val)
-  }, numeric(1))
-  
-  bad_conf <- which(confs < 0 | confs > 1)
-  if (length(bad_conf) > 0) {
-    issues <- c(issues, sprintf(
-      "INVALID CONFIDENCE: fields %s have confidence outside [0,1]",
-      paste(returned_fields[bad_conf], collapse = ", ")
-    ))
-  }
-  
+
   list(passed = length(issues) == 0, issues = issues)
+}
+
+# The field-column pairs that a specification maps, for the fields in
+# MSSTATS_FIELDS only, each pair once.
+.mappedColumns <- function(specification) {
+  mappings <- specification$mappings
+  if (is.data.frame(mappings)) {
+    mappings <- lapply(seq_len(nrow(mappings)),
+                       function(i) as.list(mappings[i, ]))
+  }
+  mapped <- Filter(function(m) {
+    isTRUE(m[["field"]] %in% MSSTATS_FIELDS) && !.isUnmapped(m[["from"]])
+  }, mappings)
+  entry <- function(m, name) as.character(m[[name]])
+  unique(data.frame(
+    field  = vapply(mapped, entry, character(1), name = "field"),
+    column = vapply(mapped, entry, character(1), name = "from"),
+    stringsAsFactors = FALSE
+  ))
+}
+
+# The input's own name for each column, matched after normalize_colname(), or
+# NA where the input has no such column.
+.matchColumns <- function(columns, available) {
+  available[match(normalize_colname(columns), normalize_colname(available))]
+}
+
+# TRUE when every value present is a whole number.
+.isWholeNumber <- function(values) {
+  is.numeric(values) && all(values == round(values), na.rm = TRUE)
 }
 
 # ------------------------------------------------------------------

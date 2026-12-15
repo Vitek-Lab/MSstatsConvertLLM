@@ -2,18 +2,31 @@
 % Please edit documentation in R/benchmark.R
 \name{validate_specification}
 \alias{validate_specification}
-\title{Post-hoc validation of an LLM conversion specification}
+\title{Check a conversion specification against the tool output}
 \usage{
-validate_specification(specification)
+validate_specification(specification, input)
 }
 \arguments{
 \item{specification}{A parsed conversion specification (with a
 \verb{$mappings} element).}
+
+\item{input}{A data frame of the tool output that the specification is
+applied to.}
 }
 \value{
-A list with \code{passed} (logical) and \code{issues} (character vector).
+A list with \code{passed} (logical) and \code{issues} (character vector, one
+element per problem).
 }
 \description{
-Catches issues the LLM gets wrong regardless of prompt: duplicate column
-assignments, missing required fields, and out-of-range confidences.
+Checks that each essential field (ProteinName, PeptideSequence,
+PrecursorCharge, Run and Intensity) is mapped to a column, that every
+column the conversion specification names exists in \code{input}, that the
+Intensity column is numeric and the PrecursorCharge and ProductCharge
+columns hold whole numbers, and that no column is assigned to two fields.
+Column names are compared after \code{\link[=normalize_colname]{normalize_colname()}}. Only the fields in
+\link{MSSTATS_FIELDS} are checked, and repeated entries of a field with the same
+column count once. Every problem found is reported.
+}
+\details{
+\code{\link[=LLMtoMSstatsFormat]{LLMtoMSstatsFormat()}} runs this check first and stops if it fails.
 }

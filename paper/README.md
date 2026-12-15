@@ -42,30 +42,34 @@ acceptable match allows any column that the converter accepts.
 Table 2 of the manuscript reports, for each model and prompt, the proportion of
 correct decisions over the five essential fields (ProteinName, PeptideSequence,
 PrecursorCharge, Run and Intensity) among the trials whose conversion ran. A
-conversion ran when each of the five fields was mapped to a column that exists
-in the output. A decision is correct when the chosen column is one that the
-hand-written converter accepts. The last row gives the proportion of trials
-whose conversion ran.
+conversion ran when `validate_specification()` found no problem in the
+conversion specification, checked against the tool output in `benchmark_data/`
+that the model was shown: each essential field is mapped to a column, every
+named column exists, Intensity is numeric and the charges are whole numbers,
+and no column is assigned to two fields. A specification that fails the check
+stops `LLMtoMSstatsFormat()`. A decision is correct when the chosen column is
+one that the hand-written converter accepts. The last row gives the proportion
+of trials whose conversion ran, the error-free trials of the manuscript.
 
 ```r
 ESSENTIAL <- c("ProteinName", "PeptideSequence", "PrecursorCharge",
                "Run", "Intensity")
 MODELS <- c("llama3.2-3b", "llama3.1-8b", "deepseek-r1-14b", "claude-sonnet")
 
-# The header of each tool's output, which decides whether a chosen column exists.
-columns <- readRDS("inst/extdata/benchmark_columns.rds")
+# The tool output that each model was shown, which the conversion
+# specifications are checked against.
+tools <- unique(vapply(trials, `[[`, "", "tool"))
+tool_output <- setNames(lapply(tools, load_test_dataset, source = "benchmark"),
+                        tools)
 
+# A conversion runs when validate_specification() finds no problem in the
+# conversion specification. Otherwise LLMtoMSstatsFormat() stops.
 scored <- rbindlist(lapply(trials, function(tr) {
+  ran <- validate_specification(tr$mapping, tool_output[[tr$tool]])$passed
   s <- score_trial(tr)[field %in% ESSENTIAL]
   s[, .(model = tr$model, tool = tr$tool, prompt = tr$prompt, rep = tr$rep,
-        field, predicted, acceptable_match)]
+        field, predicted, acceptable_match, ran = ran)]
 }))
-
-# A conversion runs when each of the five essential fields is mapped to a column
-# that the tool's output has. A field left unmapped, or mapped to a column that
-# is not there, leaves the converter with nothing to read.
-scored[, mapped := !is.na(predicted) & predicted %in% columns[[tool[1]]], by = tool]
-scored[, ran := all(mapped), by = .(model, tool, prompt, rep)]
 
 accuracy <- dcast(scored[ran == TRUE, .(value = mean(acceptable_match)),
                          by = .(model, prompt)],

@@ -55,6 +55,7 @@ fills intensities above \code{qvalue_cutoff} with NA, treated as censored.}
 data.table in MSstats format, ready for dataProcess()
 }
 \description{
-Convert arbitrary proteomics output to MSstats format using an LLM
-conversion specification
+The conversion specification is first checked with
+\code{\link[=validate_specification]{validate_specification()}}. If the check finds a problem, the conversion
+stops with an error that lists every problem found.
 }

@@ -9,6 +9,10 @@
 #' Convert arbitrary proteomics output to MSstats format using an LLM
 #' conversion specification
 #'
+#' The conversion specification is first checked with
+#' [validate_specification()]. If the check finds a problem, the conversion
+#' stops with an error that lists every problem found.
+#'
 #' @param input data.table of raw tool output
 #' @param annotation data.table with Run, Condition, BioReplicate columns, or
 #'   NULL to extract them from `input`
@@ -43,12 +47,20 @@ LLMtoMSstatsFormat <- function(
     verbose = TRUE,
     log_file_path = NULL
 ) {
+  validation <- validate_specification(specification, input)
+  if (!validation$passed) {
+    stop("The conversion specification failed validation:\n",
+         paste0("  - ", validation$issues, collapse = "\n"), call. = FALSE)
+  }
+
   MSstatsConvert::MSstatsLogsSettings(use_log_file, append, verbose, 
                                       log_file_path)
   
   input <- data.table::copy(input)
   
   diagnostics <- list(
+    # Stays empty, as a named column missing from the input stops the
+    # conversion above; kept for the scripts that read it.
     hallucinated_columns = data.table(
       field = character(0), 
       hallucinated_name = character(0)
@@ -71,6 +83,11 @@ LLMtoMSstatsFormat <- function(
   # 1. Parse the LLM mapping into a column rename map
   # ---------------------------------------------------------------
   mapping <- .parseLLMMapping(specification)
+  # validate_specification() matched the named columns after
+  # normalize_colname(); rename from the input's own spelling of each.
+  found <- .matchColumns(unlist(mapping$rename_map), colnames(input))
+  mapping$rename_map <- as.list(
+    stats::setNames(found, names(mapping$rename_map))[!is.na(found)])
   
   if (verbose) {
     message("== LLM Column Mapping ==")
@@ -97,28 +114,6 @@ LLMtoMSstatsFormat <- function(
   # 3. Select and rename columns to MSstats names
   # ---------------------------------------------------------------
   source_cols <- unlist(mapping$rename_map)
-  missing_in_data <- setdiff(source_cols, colnames(input))
-  if (length(missing_in_data) > 0) {
-    if (verbose) {
-      message(sprintf("  WARNING: LLM hallucinated columns not in data: %s",
-                      paste(missing_in_data, collapse = ", ")))
-      message("  -> These fields will be filled with NA instead.")
-    }
-    for (field in names(mapping$rename_map)) {
-      if (mapping$rename_map[[field]] %in% missing_in_data) {
-        diagnostics$hallucinated_columns <- rbind(
-          diagnostics$hallucinated_columns,
-          data.table(field = field, 
-                     hallucinated_name = mapping$rename_map[[field]])
-        )
-        mapping$fill_columns <- c(mapping$fill_columns, field)
-      }
-    }
-    mapping$rename_map <- mapping$rename_map[
-      !mapping$rename_map %in% missing_in_data
-    ]
-    source_cols <- unlist(mapping$rename_map)
-  }
   
   # Filter columns must survive the subset; MSstatsPreprocess drops them.
   annot_candidates <- grep("Condition|Replicate", colnames(input),
@@ -277,10 +272,6 @@ LLMtoMSstatsFormat <- function(
                     nrow(input),
                     data.table::uniqueN(input$ProteinName),
                     data.table::uniqueN(input$Run)))
-    if (nrow(diagnostics$hallucinated_columns) > 0) {
-      message(sprintf("  Hallucinated columns: %d", 
-                      nrow(diagnostics$hallucinated_columns)))
-    }
     if (nrow(diagnostics$skipped_filters) > 0) {
       message(sprintf("  Skipped filters: %d", 
                       nrow(diagnostics$skipped_filters)))
@@ -317,7 +308,7 @@ LLMtoMSstatsFormat <- function(
     
     if (is.null(field)) next
     
-    if (is.null(from) || is.na(from) || from == "" || from == "null") {
+    if (.isUnmapped(from)) {
       fill_columns <- c(fill_columns, field)
     } else {
       rename_map[[field]] <- from
@@ -325,6 +316,11 @@ LLMtoMSstatsFormat <- function(
   }
   
   list(rename_map = rename_map, fill_columns = fill_columns)
+}
+
+# An entry leaves its field unmapped when it names no column.
+.isUnmapped <- function(from) {
+  is.null(from) || length(from) != 1 || is.na(from) || from %in% c("", "null")
 }
 
 
