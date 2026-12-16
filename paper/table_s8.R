@@ -3,7 +3,7 @@
 # For each model, the median and the range of elapsed_sec, the seconds that
 # infer_specification() waited for the model, over its 72 trials; then, for
 # each dataset, the ratio of deepseek-r1-14b's median to llama3.1-8b's. Times
-# and ratios are rounded to two decimals, exact halves to even.
+# and ratios are rounded to one decimal, exact halves to even.
 #
 # Run from the root of the repository, with the package installed from this
 # checkout or loaded with devtools::load_all():
@@ -19,7 +19,7 @@ MODELS   <- c("llama3.2-3b", "llama3.1-8b", "deepseek-r1-14b", "claude-sonnet")
 DATASETS <- c(spectronaut         = "Spectronaut",
               proteome_discoverer = "Proteome Discoverer",
               metamorpheus        = "MetaMorpheus")
-two_decimals <- function(x) sprintf("%.2f", round_half_even(x, 2))
+one_decimal <- function(x) sprintf("%.1f", round_half_even(x, 1))
 
 trials <- readRDS("inst/extdata/raw_trials_benchmark_20261007_163702.rds")
 times <- rbindlist(lapply(trials, function(tr) {
@@ -29,9 +29,9 @@ stopifnot(!anyNA(times$elapsed_sec))
 
 table_s8_models <- times[, .(
   trials     = .N,
-  median_sec = two_decimals(median(elapsed_sec)),
-  min_sec    = two_decimals(min(elapsed_sec)),
-  max_sec    = two_decimals(max(elapsed_sec))
+  median_sec = one_decimal(median(elapsed_sec)),
+  min_sec    = one_decimal(min(elapsed_sec)),
+  max_sec    = one_decimal(max(elapsed_sec))
 ), by = model][match(MODELS, model)]
 
 two_models <- times[model %in% c("llama3.1-8b", "deepseek-r1-14b")]
@@ -41,9 +41,9 @@ medians <- dcast(two_models[, .(median_sec = median(elapsed_sec)),
 medians <- medians[match(names(DATASETS), tool)]
 table_s8_ratio <- medians[, .(
   dataset                      = unname(DATASETS[tool]),
-  `llama3.1-8b median_sec`     = two_decimals(`llama3.1-8b`),
-  `deepseek-r1-14b median_sec` = two_decimals(`deepseek-r1-14b`),
-  ratio = two_decimals(`deepseek-r1-14b` / `llama3.1-8b`)
+  `llama3.1-8b median_sec`     = one_decimal(`llama3.1-8b`),
+  `deepseek-r1-14b median_sec` = one_decimal(`deepseek-r1-14b`),
+  ratio = one_decimal(`deepseek-r1-14b` / `llama3.1-8b`)
 )]
 
 cat("Time per trial, by model\n")

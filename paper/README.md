@@ -1,17 +1,17 @@
 # Reproducing the benchmark of the manuscript
 
-This directory is not part of the package. It shows how to reproduce Tables 2
-and 3, the counts of incorrect mappings, the downstream figure and
-Supplementary Tables S7 and S8 of the manuscript from the saved results in
-`inst/extdata`, how to reproduce Supplementary Table S10 and the Venn counts of
+This directory is not part of the package. It shows how to reproduce Tables 2 to
+4, the counts of incorrect mappings, the downstream figure and Supplementary
+Tables S7 to S9 of the manuscript from the saved results in `inst/extdata` and
+`results/`, how to reproduce Supplementary Table S10 and the Venn counts of
 Supplementary Figure S1 from the processed outputs on Zenodo, and how to rerun
 the benchmark. Tables 2, 3 and S7 also need the tool outputs in
 `benchmark_data/`: the conversion specifications are checked against them, and
 Table 3 takes its column names from them. The scripts round with
 `round_half_even.R`, which takes an exact half to the even neighbour. Run the
-code from the root of the repository, with the package installed or loaded
-with `devtools::load_all()`. The saved results need no language model, API key
-or network connection.
+code from the root of the repository, with the package installed or loaded with
+`devtools::load_all()`. The saved results need no language model, API key or
+network connection.
 
 ```r
 library(MSstatsConvertLLM)
@@ -93,6 +93,26 @@ all eight, over all trials and over the lean and filter_aware trials only.
 
 ```r
 source("paper/incorrect_mappings.R")
+```
+
+## Table 4
+
+Table 4 counts, for each tool, the filter-aware trials in which each model
+proposed a filter. The 12 filter-aware trials per model and tool are the four
+filter-aware prompts, three repeats each: filter_aware and constrained_filter
+from the first run, and constrained_filter_v2 and constrained_filter_v3 from
+their rerun of 18 Oct, because in the first run these two prompts proposed no
+filters. `filter_proposals.R` reads the proposals from
+`results/filters_benchmark_*.csv` and joins each to its rule in
+`filter_classification.csv` by tool, column, operation and value, which gives
+its class and, for an incorrect filter, the kind of error. `table_4.R` lists
+the named filters of each tool, then groups every other proposal as other
+filters by class, counting the trials with at least one. A named filter covers
+the rules that keep the same rows, such as "not_equals TRUE" for "= FALSE" on
+a logical column.
+
+```r
+source("paper/table_4.R")
 ```
 
 ## The downstream figure
@@ -191,6 +211,17 @@ of deepseek-r1-14b's median to llama3.1-8b's.
 
 ```r
 source("paper/table_s8.R")
+```
+
+## Supplementary Table S9
+
+`table_s9.R` counts, for each model, the proposed filters (see Table 4) in each
+class of the classification, the incorrect ones by kind of error, and the
+share of all proposals that is incorrect. A proposal whose rule is not in the
+classification is reported and counted on its own row.
+
+```r
+source("paper/table_s9.R")
 ```
 
 ## Supplementary Table S10 and the Venn counts of Supplementary Figure S1
