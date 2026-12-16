@@ -7,9 +7,11 @@
 # constrained_filter_v2 and v3 trials proposed no filters, and those two
 # prompts were rerun on 18 Oct (benchmark 20261018_200144). Each proposal is
 # joined to its rule by tool, column, operation and value; the classification
-# writes an empty value as "(empty)". A proposal without a rule is reported
-# and kept with the class "not in the classification"; a rule whose count
-# differs from its `proposals` column is reported.
+# writes an empty value as "(empty)", and a proposal whose value is null (the
+# string "null", or a JSON null, which the CSV holds as an empty field) counts
+# as empty. A proposal without a rule is reported and kept with the class
+# "not in the classification"; a rule whose count differs from its
+# `proposals` column is reported.
 
 UNCLASSIFIED <- "not in the classification"
 
@@ -25,6 +27,7 @@ filter_proposals <- function(runs = FILTER_RUNS,
   proposals <- rbindlist(lapply(names(runs), function(path) {
     fread(path, colClasses = "character")[prompt %in% runs[[path]]]
   }))
+  proposals[is.na(value) | value == "null", value := ""]
   rules <- fread(rules_file, colClasses = "character")
   rules[value == "(empty)", value := ""]
   key <- c("tool", "column", "operation", "value")

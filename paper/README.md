@@ -107,9 +107,10 @@ filters. `filter_proposals.R` reads the proposals from
 `filter_classification.csv` by tool, column, operation and value, which gives
 its class and, for an incorrect filter, the kind of error. `table_4.R` lists
 the named filters of each tool, then groups every other proposal as other
-filters by class, counting the trials with at least one. A named filter covers
-the rules that keep the same rows, such as "not_equals TRUE" for "= FALSE" on
-a logical column.
+filters by class, counting the trials with at least one. A named filter also
+covers a proposed variant, such as "not_equals TRUE" for "= FALSE", only if
+the variant keeps exactly the same rows of the tool output. A proposal whose
+value is null counts as empty.
 
 ```r
 source("paper/table_4.R")
