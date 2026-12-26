@@ -55,7 +55,7 @@ devtools::install(".")
 ```r
 library(MSstatsConvertLLM)
 
-# Load a raw tool export (any proteomics tool: Spectronaut, DIA-NN, PD, ...)
+# Load a raw tool export, for example from Spectronaut or Proteome Discoverer
 input <- load_test_dataset("spectronaut")   # or data.table::fread("your_file.csv")
 
 # Ask a local model to infer the column mapping + filters
