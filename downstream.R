@@ -180,9 +180,6 @@ choose_mapping <- function(tool, reference_columns, reference_filters = NULL,
 
 print_diagnostics <- function(dg) {
   if (is.null(dg)) return(invisible())
-  if (NROW(dg$hallucinated_columns)) {
-    say("  hallucinated columns: %s", paste(dg$hallucinated_columns$hallucinated_name, collapse = ", "))
-  }
   for (i in seq_len(NROW(dg$applied_filters))) {
     a <- dg$applied_filters[i]
     say("  filter applied: %s %s %s (%s)", as.character(a$column), as.character(a$operation),

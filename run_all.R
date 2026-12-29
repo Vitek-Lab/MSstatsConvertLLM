@@ -201,7 +201,7 @@ for (model_key in selected_models) {
         
         if (!failed) {
           all_results[[length(all_results) + 1]] <-
-            c(trial, list(rep = rep, source = selected_source))
+            c(trial, list(rep = rep))
         }
         all_scores[[idx]]  <- scores
       }

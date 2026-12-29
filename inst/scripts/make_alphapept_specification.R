@@ -43,7 +43,7 @@ if (NROW(mapping$filters) > 0) {
   cat("\nNo filters proposed.\n")
 }
 
-validation <- validate_specification(mapping)
+validation <- validate_specification(mapping, input)
 cat("\nvalidate_specification passed:", validation$passed, "\n")
 if (length(validation$issues)) cat(paste0("  ", validation$issues, collapse = "\n"), "\n")
 

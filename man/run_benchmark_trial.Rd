@@ -36,7 +36,8 @@ run_benchmark_trial(
 }
 \value{
 A list with \code{model}, \code{tool}, \code{prompt}, \code{mapping} (the parsed
-conversion specification), \code{validation}, \code{elapsed_sec}, and \code{timestamp}.
+conversion specification), \code{validation}, \code{elapsed_sec}, \code{timestamp}, and
+\code{source}, which with \code{tool} names the input file.
 }
 \description{
 Loads a tool's test dataset, builds the prompt, queries a local model, and

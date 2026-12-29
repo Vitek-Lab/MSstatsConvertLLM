@@ -11,9 +11,6 @@
 #    behind Figure 4, cut down to what the six panels need: one row per
 #    protein and contrast, both paths side by side. The full results are a
 #    few hundred megabytes; this is a few hundred kilobytes.
-# 3. inst/extdata/benchmark_columns.rds is the header of each deposited file,
-#    which is what decides whether a mapped column exists. The files
-#    themselves are not part of the installed package.
 
 suppressPackageStartupMessages(library(data.table))
 
@@ -41,15 +38,6 @@ stopifnot(file.exists(TRIALS_RDS))
 if (normalizePath(TRIALS_RDS) != normalizePath(TRIALS_OUT, mustWork = FALSE)) {
   stopifnot(file.copy(TRIALS_RDS, TRIALS_OUT, overwrite = TRUE))
 }
-
-# The headers the models were shown, normalized exactly as load_test_dataset()
-# normalizes them, so a predicted column can be looked up as the converter
-# looks it up.
-TOOLS <- c("spectronaut", "proteome_discoverer", "metamorpheus")
-columns <- lapply(stats::setNames(TOOLS, TOOLS), function(tool) {
-  names(MSstatsConvertLLM::load_test_dataset(tool, source = "benchmark"))
-})
-saveRDS(columns, "inst/extdata/benchmark_columns.rds")
 
 # A full outer join keeps the proteins only one path tested, which the
 # significant-protein and disagreement counts are taken over; `in_h` and `in_l`

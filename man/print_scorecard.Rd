@@ -15,5 +15,9 @@ print_scorecard(scores, trial_result)
 \code{scores}, invisibly.
 }
 \description{
-Pretty-print a scored trial to the console
+The conversion specification is checked again with
+\code{\link[=validate_specification]{validate_specification()}} against the trial's tool output, read with
+\code{\link[=load_test_dataset]{load_test_dataset()}} from the \code{source} the trial records. When the trial
+records no source, or its file cannot be read, no check is shown. The check
+stored in the trial is never shown.
 }

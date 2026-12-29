@@ -138,16 +138,16 @@ Source of the MetaMorpheus tool output
 
 raw_trials_benchmark_20261007_163702.rds
 downstream_panels.rds
-benchmark_columns.rds
 --------------------------------------------------------------------------
 
 The saved results of the benchmark in the manuscript: the 288 benchmark
-trials, the per-protein adjusted p-values of the differential abundance
-comparisons in the manuscript, and the column names of each public dataset.
+trials and the per-protein adjusted p-values of the differential abundance
+comparisons in the manuscript.
 The Spectronaut and MetaMorpheus comparisons were normalized on global
 standards, a random 20% of the human proteins, which are left out of the
 adjusted p-values.
 paper/README.md in the GitHub repository reproduces Table 2 and the
 downstream figure from them, and inst/scripts/make_case_study_data.R cuts the
 case-study files above from the first two. They were produced from the runs
-in results/ by inst/scripts/make_benchmark_data.R.
+in results/ by inst/scripts/make_benchmark_data.R. Table 2 also needs the
+tool outputs in benchmark_data/ of the repository.

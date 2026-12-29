@@ -1,9 +1,15 @@
 # Reproducing the benchmark of the manuscript
 
-This directory is not part of the package. It shows how to reproduce Table 2
-and the downstream figure of the manuscript from the saved results in
-`inst/extdata`, and how to rerun the benchmark. Run the code from the root of
-the repository, with the package installed or loaded with
+This directory is not part of the package. It shows how to reproduce Tables 2 to
+4, the counts of incorrect mappings, the downstream figure and Supplementary
+Tables S7 to S9 of the manuscript from the saved results in `inst/extdata` and
+`results/`, how to reproduce Supplementary Table S10 and the Venn counts of
+Supplementary Figure S1 from the processed outputs on Zenodo, and how to rerun
+the benchmark. Tables 2, 3 and S7 also need the tool outputs in
+`benchmark_data/`: the conversion specifications are checked against them, and
+Table 3 takes its column names from them. The scripts round with
+`round_half_even.R`, which takes an exact half to the even neighbour. Run the
+code from the root of the repository, with the package installed or loaded with
 `devtools::load_all()`. The saved results need no language model, API key or
 network connection.
 
@@ -40,62 +46,74 @@ acceptable match allows any column that the converter accepts.
 ## Table 2
 
 Table 2 of the manuscript reports, for each model and prompt, the proportion of
-correct decisions over the five essential fields (ProteinName, PeptideSequence,
-PrecursorCharge, Run and Intensity) among the trials whose conversion ran. A
-conversion ran when each of the five fields was mapped to a column that exists
-in the output. A decision is correct when the chosen column is one that the
-hand-written converter accepts. The last row gives the proportion of trials
-whose conversion ran.
+error-free trials and, among them, the proportion of correct decisions over the
+five essential fields (ProteinName, PeptideSequence, PrecursorCharge, Run and
+Intensity). A trial is error-free when `validate_specification()` found no
+problem in its conversion specification, checked against the tool output in
+`benchmark_data/` that the model was shown: each essential field is mapped to a
+column, every named column exists, Intensity is numeric and the charges are
+whole numbers, no column is assigned to two fields, and no field is mapped to
+two columns. A specification that fails the check stops `LLMtoMSstatsFormat()`.
+A decision is correct when the chosen column is one that the hand-written
+converter accepts. `table_2.R` prints both halves, each ending with the mean
+over the eight prompts, and for each model and prompt the datasets with an
+error-free trial. It then compares the values with those printed in the
+manuscript and lists any that differ.
 
 ```r
-ESSENTIAL <- c("ProteinName", "PeptideSequence", "PrecursorCharge",
-               "Run", "Intensity")
-MODELS <- c("llama3.2-3b", "llama3.1-8b", "deepseek-r1-14b", "claude-sonnet")
-
-# The header of each tool's output, which decides whether a chosen column exists.
-columns <- readRDS("inst/extdata/benchmark_columns.rds")
-
-scored <- rbindlist(lapply(trials, function(tr) {
-  s <- score_trial(tr)[field %in% ESSENTIAL]
-  s[, .(model = tr$model, tool = tr$tool, prompt = tr$prompt, rep = tr$rep,
-        field, predicted, acceptable_match)]
-}))
-
-# A conversion runs when each of the five essential fields is mapped to a column
-# that the tool's output has. A field left unmapped, or mapped to a column that
-# is not there, leaves the converter with nothing to read.
-scored[, mapped := !is.na(predicted) & predicted %in% columns[[tool[1]]], by = tool]
-scored[, ran := all(mapped), by = .(model, tool, prompt, rep)]
-
-accuracy <- dcast(scored[ran == TRUE, .(value = mean(acceptable_match)),
-                         by = .(model, prompt)],
-                  prompt ~ model, value.var = "value")
-ran_share <- dcast(unique(scored[, .(model, tool, prompt, rep, ran)])[
-                     , .(prompt = "conversion ran", value = mean(ran)), by = model],
-                   prompt ~ model, value.var = "value")
-
-table2 <- rbind(accuracy[match(names(PROMPT_VERSIONS), prompt)], ran_share)
-setcolorder(table2, c("prompt", MODELS))
-table2[, (MODELS) := lapply(.SD, round, 3), .SDcols = MODELS]
-table2
+source("paper/table_2.R")
 ```
 
-The following code compares these values with the values printed in the
-manuscript, and lists any value that differs.
+## Table 3
+
+Table 3 lists, for each field on which the 288 trials did not all agree, every
+column that a conversion specification chose, and the hand-written converter's
+default column when no trial chose it. Each row gives the converter's verdict
+(default, accepted or not accepted), the trials per model out of the 24 on that
+dataset, and the self-reported score: the median confidence of the lean and
+filter_aware trials that chose the column, rounded to two decimals.
+These are the two prompts that do not tell the model which values to use. A
+dash marks a row with no column or with no trial under those prompts. Columns
+are named as the tools write them; "(none)" is a field left unassigned and
+"several columns" a field mapped to more than one column.
 
 ```r
-paper <- data.table(
-  prompt            = c(names(PROMPT_VERSIONS), "conversion ran"),
-  `llama3.2-3b`     = c(0.800, 0.667, 0.700, 0.667, 0.800, 0.800, 0.800, 0.600, 0.833),
-  `llama3.1-8b`     = c(0.867, 0.800, 0.867, 0.800, 0.933, 0.933, 0.933, 0.933, 1.000),
-  `deepseek-r1-14b` = c(0.867, 0.800, 1.000, 0.800, 0.933, 1.000, 0.933, 0.933, 0.958),
-  `claude-sonnet`   = c(1.000, 1.000, 1.000, 1.000, 1.000, 1.000, 1.000, 1.000, 1.000))
+source("paper/table_3.R")
+```
 
-long <- function(x) melt(x, id.vars = "prompt", variable.name = "model")
-differences <- merge(long(table2), long(paper), by = c("prompt", "model"),
-                     suffixes = c("_here", "_paper"))[value_here != value_paper]
+## Incorrect mappings
 
-if (nrow(differences) == 0) "every cell matches the paper" else differences
+The Results count the incorrect mappings of essential fields, how many had a
+self-reported score of 0.9 or more, and how many listed an accepted
+alternative among their candidates. An incorrect mapping names a column,
+existing or not, that the hand-written converter does not accept, or several
+columns for one field; a field left unassigned is not a mapping.
+`incorrect_mappings.R` gives these counts for the essential fields and for
+all eight, over all trials and over the lean and filter_aware trials only.
+
+```r
+source("paper/incorrect_mappings.R")
+```
+
+## Table 4
+
+Table 4 counts, for each tool, the filter-aware trials in which each model
+proposed a filter. The 12 filter-aware trials per model and tool are the four
+filter-aware prompts, three repeats each: filter_aware and constrained_filter
+from the first run, and constrained_filter_v2 and constrained_filter_v3 from
+their rerun of 18 Oct, because in the first run these two prompts proposed no
+filters. `filter_proposals.R` reads the proposals from
+`results/filters_benchmark_*.csv` and joins each to its rule in
+`filter_classification.csv` by tool, column, operation and value, which gives
+its class and, for an incorrect filter, the kind of error. `table_4.R` lists
+the named filters of each tool, then groups every other proposal as other
+filters by class, counting the trials with at least one. A named filter also
+covers a proposed variant, such as "not_equals TRUE" for "= FALSE", only if
+the variant keeps exactly the same rows of the tool output. A proposal whose
+value is null counts as empty.
+
+```r
+source("paper/table_4.R")
 ```
 
 ## The downstream figure
@@ -170,6 +188,79 @@ ggplot(points, aes(x, y, colour = truth)) +
         strip.text = element_text(hjust = 0, face = "bold", lineheight = 1.05),
         panel.grid.minor = element_blank())
 ```
+
+## Supplementary Table S7
+
+Supplementary Table S7 gives the mapping accuracy in detail, over the
+error-free trials (see Table 2). Panel (a) gives, for each prompt and model,
+the exact-match rate (the strict match of `score_trial()`) and the accuracy
+(its acceptable match) over all eight fields, pooled over the three datasets
+and the three repeats. Panel (b) gives, for each dataset and model, the
+accuracy over the five essential fields, pooled over the eight prompts and the
+three repeats. A dash marks a cell without such a trial.
+
+```r
+source("paper/table_s7.R")
+```
+
+## Supplementary Table S8
+
+`table_s8.R` gives, for each model, the median and the range of the time per
+trial over its 72 trials (`elapsed_sec`, the seconds that
+`infer_specification()` waited for the model), and for each dataset the ratio
+of deepseek-r1-14b's median to llama3.1-8b's.
+
+```r
+source("paper/table_s8.R")
+```
+
+## Supplementary Table S9
+
+`table_s9.R` counts, for each model, the proposed filters (see Table 4) in each
+class of the classification, the incorrect ones by kind of error, and the
+share of all proposals that is incorrect. A proposal whose rule is not in the
+classification is reported and counted on its own row.
+
+```r
+source("paper/table_s9.R")
+```
+
+## Supplementary Table S10 and the Venn counts of Supplementary Figure S1
+
+Supplementary Table S10 and the Venn diagram of Supplementary Figure S1 come
+from the six runs of the comparison scripts behind the downstream figure. Each
+script sources `downstream.R`, which converts the full output of a spectral
+processing tool with both converters and analyses both results with MSstats.
+These outputs are too large for the repository and are deposited on Zenodo
+(https://doi.org/10.5281/zenodo.24693757) as `A_tool_outputs.zip`. Unzip it at
+the root of the repository, which puts the files in `data/`, and run the six
+comparisons with MSstats 4.20.0 and MSstatsConvert 1.22.1, the versions of the
+manuscript. Without `TRIALS_RDS`, the scripts take the conversion
+specifications from the trials of the manuscript in `inst/extdata`, so no
+language model is needed.
+
+```sh
+unzip A_tool_outputs.zip
+LLM_MODEL=reference REF_SWAP=ProteinName=PG.ProteinNames Rscript compare_puyvelde2022.R
+LLM_MODEL=reference REF_SWAP=Intensity=F.NormalizedPeakArea Rscript compare_puyvelde2022.R
+LLM_MODEL=reference REF_FILTERS=none Rscript compare_puyvelde2022.R
+LLM_MODEL=llama3.1-8b LLM_PROMPT=constrained_v3 Rscript compare_pxd005642.R
+LLM_MODEL=deepseek-r1-14b LLM_PROMPT=filter_aware Rscript compare_pxd005642.R
+LLM_MODEL=llama3.1-8b LLM_PROMPT=lean Rscript compare_solivais.R
+```
+
+Each run writes `results/downstream_<dataset>_<label>_summary.csv`, with one
+row per comparison: for each converter, the proteins tested and called
+significant, the true and false positives, the median log2 fold changes and
+the empirical FDR, and the proteins called significant by both converters
+(`sig_shared`) or by one only (`sig_only_hand`, `sig_only_llm`). Table S10
+comes from these rows. The figures of a run, among them a Venn diagram of each
+comparison, go to `results/downstream_<dataset>_<label>/`. The Venn counts of
+Supplementary Figure S1 are `hand_significant`, `llm_significant` and
+`sig_shared` in the row `Mix2-Mix3` of
+`results/downstream_pxd005642_llama3.1-8b_constrained_v3_summary.csv`, the run
+of panel (d). The summaries of the runs in the manuscript are already in
+`results/`, and on Zenodo in `F_downstream_results.zip`.
 
 ## Rerunning the benchmark
 

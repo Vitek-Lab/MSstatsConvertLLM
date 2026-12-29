@@ -80,6 +80,13 @@ ann <- rbindlist(counts)
 ann[, strip := sprintf("**%s**<br>%s", panel, data)]
 d <- merge(d, ann[, .(panel, strip)], by = "panel")
 d[, strip := factor(strip, levels = ann$strip)]
+# Significant proteins on each path, spiked ones in brackets, and the proteins
+# whose call changed between the paths
+big <- function(n) formatC(n, format = "d", big.mark = ",")
+ann[, counts := sprintf("Hand-written %s (%s)<br>LLM-based %s (%s)<br>Changed %s",
+                        big(conv_sig), big(conv_true), big(llm_sig), big(llm_true),
+                        big(disagree))]
+ann[, strip := factor(strip, levels = levels(d$strip))]
 
 thr <- -log10(ALPHA)
 g <- ggplot(d, aes(x, y, colour = truth)) +
@@ -89,14 +96,25 @@ g <- ggplot(d, aes(x, y, colour = truth)) +
   # Points only are rasterised, so the PDF opens quickly; text and lines stay
   # vector. ragg, because ggrastr's default Cairo device needs XQuartz.
   ggrastr::rasterise(geom_point(alpha = 0.35, size = 0.6), dpi = 600, dev = "ragg") +
+  # No corner is free of points in every panel (panel d has points in all
+  # four), but the left edge just below the row of capped points is, so the
+  # counts sit there: 0.06 in under that row, 0.05 in from the panel edge.
+  ggtext::geom_richtext(data = ann, aes(x = -Inf, y = CAP, label = counts),
+                        inherit.aes = FALSE, hjust = 0, vjust = 1, size = 8 / .pt,
+                        fill = NA, label.colour = NA,
+                        label.padding = unit(c(0.06, 0, 0, 0.05), "in")) +
   facet_wrap(~ strip, ncol = 3, scales = "free") +
   scale_colour_manual(values = c("changes (spiked)" = "#B03A2E", "does not change" = "#8C9AA3",
                                  "mixed or unknown species" = "#C9A227"),
+                      labels = c("changes (spiked)" = "proteins differentially abundant by design",
+                                 "does not change" = "proteins not differentially abundant by design",
+                                 "mixed or unknown species" = "mixed or unknown species"),
                       name = NULL) +
   guides(colour = guide_legend(override.aes = list(alpha = 1, size = 2))) +
   labs(x = "-log10 adjusted p-value, hand-written converter",
        y = "-log10 adjusted p-value, LLM-based converter") +
-  # Every text prints at 9 pt at the 6.5 in width the paper places this at.
+  # Every text but the counts in the panels (8 pt, to fit beside the points)
+  # prints at 9 pt at the 6.5 in width the paper places this at.
   # base_size sets the axis titles; the tick labels, panel titles and legend
   # would default to 0.8 of it, so they are set to 9 pt in their own right.
   theme_minimal(base_size = 9) +

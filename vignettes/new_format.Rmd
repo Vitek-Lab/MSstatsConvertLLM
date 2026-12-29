@@ -149,12 +149,14 @@ specification$mappings[is_peptide, c("field", "from")]
 
 # Validating the conversion specification
 
-`validate_specification()` checks the conversion specification itself, for
-example that no column is assigned to two fields and that no required field
-is missing.
+`validate_specification()` checks the conversion specification against the
+tool output: that each essential field is mapped, that every named column
+exists and has a usable type, that no column is assigned to two fields, and
+that no field is mapped to two columns.
+`LLMtoMSstatsFormat()` runs the same check and stops if it fails.
 
 ```{r validate}
-validation <- validate_specification(specification)
+validation <- validate_specification(specification, input)
 validation$passed
 validation$issues
 ```
@@ -186,14 +188,12 @@ head(converted, 3)
 ```
 
 The `diagnostics` attribute lists the proposed filters that were applied and
-those that were skipped, and any column named in the conversion specification
-that does not exist in the tool output.
+those that were skipped.
 
 ```{r diagnostics}
 diagnostics <- attr(converted, "diagnostics")
 diagnostics$applied_filters
 diagnostics$skipped_filters
-diagnostics$hallucinated_columns
 ```
 
 # Differential abundance analysis

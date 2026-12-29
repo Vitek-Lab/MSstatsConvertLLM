@@ -1,0 +1,97 @@
+tool,column,operation,value,class,proposals,models,wrong_kind,check
+metamorpheus,Peak.Detection.Type,equals,MSMS,"converter option, off by default",15,"claude-sonnet, llama3.2-3b",,
+metamorpheus,Peak.Detection.Type,not_equals,MSMS,inverted,6,llama3.2-3b,wrong filter value,
+metamorpheus,Decoy.Peptide,equals,FALSE,matches converter default,48,"claude-sonnet, deepseek-r1-14b, llama3.1-8b, llama3.2-3b",,
+metamorpheus,Random.RT,equals,FALSE,matches converter default,48,"claude-sonnet, deepseek-r1-14b, llama3.1-8b, llama3.2-3b",,
+metamorpheus,Num.Charge.States.Observed,greater_than,2,no quality basis,3,llama3.2-3b,not a filter column,
+metamorpheus,PSMs.Mapped,less_than,10,no quality basis,3,llama3.2-3b,not a filter column,
+metamorpheus,PIP.PEP,less_than,0.01,plausible extra,8,claude-sonnet,,
+metamorpheus,PIP.PEP,less_than,0.05,plausible extra,1,claude-sonnet,,
+metamorpheus,PIP.PEP,less_than_or_equals,0.01,plausible extra,1,claude-sonnet,,
+metamorpheus,Num.Charge.States.Observed,greater_than,> 1,unusable value,3,llama3.2-3b,not a filter column,
+metamorpheus,Num.Charge.States.Observed,greater_than,Butterfly,unusable value,3,llama3.2-3b,not a filter column,
+metamorpheus,Num.Charge.States.Observed,greater_than,Some value,unusable value,3,llama3.2-3b,not a filter column,
+metamorpheus,Peak.Apex.Mass.Error.ppm,greater_than,> 2,unusable value,3,llama3.2-3b,wrong filter value,
+metamorpheus,Peak.Apex.Mass.Error.ppm,greater_than,Butterfly,unusable value,3,llama3.2-3b,wrong filter value,
+proteome_discoverer,QuanResultID,equals,(empty),inverted,9,llama3.2-3b,wrong filter value,"unsure, please check"
+proteome_discoverer,Decoy.Peptides.Matched,greater_than,0,inverted,7,"claude-sonnet, deepseek-r1-14b",wrong filter value,"unsure, please check"
+proteome_discoverer,Decoy.Peptides.Matched,not_equals,0,inverted,6,llama3.2-3b,wrong filter value,"unsure, please check"
+proteome_discoverer,Exp.Value,greater_than,0.00033,inverted,3,llama3.1-8b,wrong filter value,
+proteome_discoverer,Exp.Value,greater_than,0.01,inverted,3,llama3.1-8b,wrong filter value,
+proteome_discoverer,Homology.Threshold,greater_than,10,no quality basis,3,llama3.1-8b,not a filter column,
+proteome_discoverer,Homology.Threshold,greater_than,13,no quality basis,3,llama3.1-8b,not a filter column,
+proteome_discoverer,Identity.High,greater_than,10,no quality basis,3,llama3.1-8b,not a filter column,
+proteome_discoverer,Identity.High,greater_than,13,no quality basis,3,llama3.1-8b,not a filter column,
+proteome_discoverer,Identity.Middle,greater_than,10,no quality basis,3,llama3.1-8b,not a filter column,
+proteome_discoverer,Identity.Middle,greater_than,13,no quality basis,3,llama3.1-8b,not a filter column,
+proteome_discoverer,Ion.Inject.Time.ms,less_than,5,no quality basis,3,llama3.1-8b,not a filter column,
+proteome_discoverer,Peptides.Matched,greater_than,5,no quality basis,3,llama3.1-8b,not a filter column,
+proteome_discoverer,PSM.Ambiguity,equals,Unambiguous,plausible extra,24,"claude-sonnet, llama3.2-3b",,
+proteome_discoverer,Confidence.Level,equals,High,plausible extra,18,"claude-sonnet, llama3.2-3b",,
+proteome_discoverer,Decoy.Peptides.Matched,equals,0,plausible extra,13,"claude-sonnet, deepseek-r1-14b, llama3.1-8b",,
+proteome_discoverer,IonScore,greater_than,20,plausible extra,12,"deepseek-r1-14b, llama3.1-8b",,
+proteome_discoverer,Search.Engine.Rank,equals,1,plausible extra,11,claude-sonnet,,
+proteome_discoverer,Missed.Cleavages,equals,0,plausible extra,9,"llama3.1-8b, llama3.2-3b",,
+proteome_discoverer,Exp.Value,less_than,0.05,plausible extra,5,claude-sonnet,,
+proteome_discoverer,Exp.Value,less_than,0.01,plausible extra,4,claude-sonnet,,
+proteome_discoverer,Isolation.Interference,less_than,10,plausible extra,3,llama3.1-8b,,
+proteome_discoverer,Isolation.Interference,less_than,30,plausible extra,3,claude-sonnet,,
+proteome_discoverer,Missed.Cleavages,less_than,1,plausible extra,3,llama3.1-8b,,
+proteome_discoverer,PSM.Ambiguity,not_equals,Ambiguous,plausible extra,3,llama3.2-3b,,
+proteome_discoverer,QuanResultID,not_equals,(empty),plausible extra,3,llama3.1-8b,,
+proteome_discoverer,Rank,equals,1,plausible extra,1,claude-sonnet,,
+proteome_discoverer,Decoy.Peptides.Matched,greater_than,> 0,unusable value,6,llama3.1-8b,wrong filter value,"unsure, please check"
+proteome_discoverer,Homology.Threshold,greater_than,Mythical,unusable value,6,llama3.2-3b,not a filter column,
+proteome_discoverer,Identity.High,greater_than,Mythical,unusable value,6,llama3.2-3b,not a filter column,
+proteome_discoverer,Identity.Middle,greater_than,Mythical,unusable value,6,llama3.2-3b,not a filter column,
+proteome_discoverer,Activation.Type,equals,CID,unusable value,3,llama3.1-8b,not a filter column,
+proteome_discoverer,Annotation,not_contains,(empty),unusable value,3,deepseek-r1-14b,not a filter column,
+proteome_discoverer,Decoy.Peptides.Matched,equals,(empty),unusable value,3,llama3.1-8b,wrong filter value,"unsure, please check"
+proteome_discoverer,Decoy.Peptides.Matched,equals,11,unusable value,3,llama3.2-3b,wrong filter value,"unsure, please check"
+proteome_discoverer,Decoy.Peptides.Matched,less_than,0,unusable value,3,deepseek-r1-14b,wrong filter value,"unsure, please check"
+proteome_discoverer,Decoy.Peptides.Matched,not_equals,"11,6,17",unusable value,3,llama3.2-3b,wrong filter value,"unsure, please check"
+proteome_discoverer,Decoy.Peptides.Matched,not_equals,17,unusable value,3,llama3.2-3b,wrong filter value,"unsure, please check"
+proteome_discoverer,Decoy.Peptides.Matched,not_equals,6,unusable value,3,llama3.2-3b,wrong filter value,"unsure, please check"
+proteome_discoverer,Delta.Mass.Da,greater_than,Mythical,unusable value,3,llama3.2-3b,wrong filter value,
+proteome_discoverer,Delta.Mass.PPM,greater_than,Mythical,unusable value,3,llama3.2-3b,wrong filter value,
+proteome_discoverer,Exp.Value,less_than,(empty),unusable value,3,llama3.1-8b,wrong filter value,
+proteome_discoverer,Homology.Threshold,equals,13,unusable value,3,llama3.2-3b,not a filter column,
+proteome_discoverer,Homology.Threshold,greater_than,(empty),unusable value,3,llama3.1-8b,not a filter column,
+proteome_discoverer,Identity.High,equals,13,unusable value,3,llama3.2-3b,not a filter column,
+proteome_discoverer,Identity.High,greater_than,(empty),unusable value,3,llama3.1-8b,not a filter column,
+proteome_discoverer,Identity.Middle,equals,13,unusable value,3,llama3.2-3b,not a filter column,
+proteome_discoverer,Ion.Inject.Time.ms,less_than,(empty),unusable value,3,llama3.1-8b,not a filter column,
+proteome_discoverer,IonScore,greater_than,(empty),unusable value,3,llama3.1-8b,wrong filter value,
+proteome_discoverer,IonScore,less_than,Mythical,unusable value,3,llama3.2-3b,wrong filter value,
+proteome_discoverer,Isolation.Interference,equals,"53,8,38",unusable value,3,llama3.2-3b,wrong filter value,"unsure, please check"
+proteome_discoverer,Isolation.Interference,greater_than,38,unusable value,3,llama3.2-3b,wrong filter value,"unsure, please check"
+proteome_discoverer,Isolation.Interference,greater_than,8,unusable value,3,llama3.2-3b,wrong filter value,"unsure, please check"
+proteome_discoverer,Isolation.Interference,greater_than,Mythical,unusable value,3,llama3.2-3b,wrong filter value,"unsure, please check"
+proteome_discoverer,Isolation.Interference,less_than,(empty),unusable value,3,llama3.1-8b,wrong filter value,"unsure, please check"
+proteome_discoverer,Isolation.Interference,less_than,53,unusable value,3,llama3.2-3b,wrong filter value,"unsure, please check"
+proteome_discoverer,MH.Da,greater_than,699.47606,unusable value,3,llama3.2-3b,not a filter column,
+proteome_discoverer,MH.Da,greater_than,Mythical,unusable value,3,llama3.2-3b,not a filter column,
+proteome_discoverer,Missed.Cleavages,equals,(empty),unusable value,3,llama3.1-8b,not a filter column,"unsure, please check"
+proteome_discoverer,Modifications,not_contains,UnwantedModification,unusable value,3,deepseek-r1-14b,wrong filter value,
+proteome_discoverer,Peptides.Matched,greater_than, > 0,unusable value,3,llama3.1-8b,not a filter column,
+proteome_discoverer,Peptides.Matched,greater_than,(empty),unusable value,3,llama3.1-8b,not a filter column,
+proteome_discoverer,QuanResultID,not_equals,[],unusable value,3,llama3.1-8b,wrong filter value,"unsure, please check"
+spectronaut,PG.Qvalue,less_than_or_equals,0.01,"converter option, off by default",9,claude-sonnet,,
+spectronaut,PG.Qvalue,less_than,0.01,"converter option, off by default",3,claude-sonnet,,
+spectronaut,F.ExcludedFromQuantification,equals,TRUE,inverted,12,llama3.1-8b,wrong filter value,
+spectronaut,F.ExcludedFromQuantification,not_equals,FALSE,inverted,9,llama3.2-3b,wrong filter value,
+spectronaut,F.FrgLossType,equals,noloss,matches converter default,39,"claude-sonnet, deepseek-r1-14b, llama3.1-8b, llama3.2-3b",,
+spectronaut,F.ExcludedFromQuantification,equals,FALSE,matches converter default,24,"claude-sonnet, deepseek-r1-14b",,
+spectronaut,F.ExcludedFromQuantification,not_equals,TRUE,matches converter default,3,llama3.2-3b,,
+spectronaut,F.FrgIon,contains,y,no quality basis,12,llama3.2-3b,not a filter column,
+spectronaut,EG.ModifiedSequence,contains,_,no quality basis,6,llama3.2-3b,not a filter column,
+spectronaut,F.FrgType,equals,y,no quality basis,6,llama3.2-3b,not a filter column,
+spectronaut,EG.Library,equals,directDIA™,unusable value,12,llama3.2-3b,not a filter column,
+spectronaut,R.Condition,equals,A,unusable value,9,llama3.2-3b,not a filter column,
+spectronaut,EG.Qvalue,less_than,E-05,unusable value,6,llama3.1-8b,wrong filter value,
+spectronaut,EG.Qvalue,less_than,x,unusable value,6,llama3.1-8b,wrong filter value,
+spectronaut,EG.PrecursorId,equals,_GPLATGGIK_.1,unusable value,3,llama3.2-3b,not a filter column,
+spectronaut,EG.Qvalue,less_than,:,unusable value,3,llama3.2-3b,wrong filter value,
+spectronaut,F.FrgMz,contains,546,unusable value,3,llama3.2-3b,not a filter column,
+spectronaut,F.FrgMz,contains,y6,unusable value,3,llama3.2-3b,not a filter column,
+spectronaut,F.FrgNum,contains,6,unusable value,3,llama3.2-3b,not a filter column,

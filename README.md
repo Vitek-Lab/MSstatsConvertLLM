@@ -55,7 +55,7 @@ devtools::install(".")
 ```r
 library(MSstatsConvertLLM)
 
-# Load a raw tool export (any proteomics tool: Spectronaut, DIA-NN, PD, ...)
+# Load a raw tool export, for example from Spectronaut or Proteome Discoverer
 input <- load_test_dataset("spectronaut")   # or data.table::fread("your_file.csv")
 
 # Ask a local model to infer the column mapping + filters
@@ -79,8 +79,14 @@ msstats_input <- LLMtoMSstatsFormat(
 
 `LLMtoMSstatsFormat()` applies the LLM's discovered filters, renames and fills
 columns to the MSstats schema, coerces types, merges the run annotation, removes
-shared peptides, summarizes duplicate PSMs, and records diagnostics (e.g.
-hallucinated columns, skipped filters) in `attr(result, "diagnostics")`.
+shared peptides, summarizes duplicate PSMs, and records the applied and skipped
+filters in `attr(result, "diagnostics")`. First, though, it checks the
+conversion specification with `validate_specification()`: the essential fields
+(ProteinName, PeptideSequence, PrecursorCharge, Run and Intensity) must be
+mapped, every named column must exist, Intensity must be numeric and the
+charges whole numbers, no column may be assigned to two fields, and no field
+may be mapped to two columns. A specification that fails the check stops the
+conversion with an error that lists every problem.
 
 ### 2. Run the benchmark
 
